@@ -1,0 +1,560 @@
+{
+  "name": "Obeth Herinckx",
+  "type": "character",
+  "_id": "IV8De5X6YjDoNUwL",
+  "img": "icons/svg/mystery-man.svg",
+  "system": {
+    "attributes": {
+      "ST": {
+        "import": 10,
+        "value": 10,
+        "points": 0,
+        "dtype": "Number"
+      },
+      "DX": {
+        "import": 10,
+        "value": 10,
+        "points": 0,
+        "dtype": "Number"
+      },
+      "IQ": {
+        "import": 10,
+        "value": 10,
+        "points": 0,
+        "dtype": "Number"
+      },
+      "HT": {
+        "import": 10,
+        "value": 10,
+        "points": 0,
+        "dtype": "Number"
+      },
+      "WILL": {
+        "import": 10,
+        "value": 10,
+        "points": 0,
+        "dtype": "Number"
+      },
+      "PER": {
+        "import": 10,
+        "value": 10,
+        "points": 0,
+        "dtype": "Number"
+      },
+      "QN": {
+        "import": 0,
+        "value": 10,
+        "points": 0,
+        "dtype": "Number"
+      }
+    },
+    "HP": {
+      "value": 10,
+      "min": 0,
+      "max": 10,
+      "points": 0
+    },
+    "FP": {
+      "value": 10,
+      "min": 0,
+      "max": 10,
+      "points": 0
+    },
+    "QP": {
+      "value": 0,
+      "min": 0,
+      "max": 0,
+      "points": 0
+    },
+    "dodge": {
+      "value": 0,
+      "enc_level": 0
+    },
+    "basicmove": {
+      "value": "5",
+      "points": 0
+    },
+    "basicspeed": {
+      "value": "5",
+      "points": 0
+    },
+    "parry": 0,
+    "currentmove": 5,
+    "thrust": "1d-2",
+    "swing": "1d",
+    "frightcheck": 10,
+    "hearing": 10,
+    "tastesmell": 10,
+    "vision": 10,
+    "touch": 10,
+    "ads": {
+      "00000": {
+        "notes": "",
+        "pageref": "B271",
+        "contains": {},
+        "uuid": "tVhJpIlmKdCQ_s6zs",
+        "parentuuid": "",
+        "originalName": "Natural Attacks",
+        "name": "Natural Attacks",
+        "points": 0,
+        "save": false,
+        "itemid": "",
+        "itemInfo": {},
+        "fromItem": "",
+        "addToQuickRoll": false,
+        "note": "",
+        "cr": null,
+        "itemModifiers": "",
+        "modifierTags": ""
+      }
+    },
+    "languages": {},
+    "skills": {},
+    "spells": {},
+    "money": {},
+    "traits": {
+      "title": "",
+      "race": "",
+      "height": "5'4\"",
+      "weight": "153 lb",
+      "age": "25",
+      "birthday": "May 16",
+      "religion": "",
+      "gender": "Male",
+      "eyes": "Blue",
+      "hair": "Black",
+      "hand": "Left",
+      "skin": "Light Brown",
+      "sizemod": "+0",
+      "techlevel": "3",
+      "createdon": "Oct 15, 2026, 3:18 PM",
+      "modifiedon": "Oct 15, 2026, 3:18 PM",
+      "player": "Test Player"
+    },
+    "totalpoints": {
+      "attributes": 0,
+      "ads": 0,
+      "disads": 0,
+      "quirks": 0,
+      "skills": 0,
+      "spells": 0,
+      "total": 150,
+      "unspent": 150,
+      "race": 0
+    },
+    "melee": {
+      "00000": {
+        "notes": "",
+        "pageref": "B271",
+        "contains": {},
+        "uuid": "",
+        "parentuuid": "",
+        "originalName": "Natural Attacks",
+        "import": "10",
+        "damage": "1d-3 cr",
+        "st": "",
+        "mode": "Bite",
+        "level": "",
+        "modifierTags": "",
+        "extraAttacks": 0,
+        "consumeAction": true,
+        "weight": "",
+        "techlevel": "",
+        "cost": "",
+        "reach": "C",
+        "parry": "",
+        "block": "",
+        "baseParryPenalty": -4,
+        "name": "Natural Attacks",
+        "itemModifiers": "",
+        "addToQuickRoll": false
+      },
+      "00001": {
+        "notes": "",
+        "pageref": "B271",
+        "contains": {},
+        "uuid": "",
+        "parentuuid": "",
+        "originalName": "Natural Attacks",
+        "import": "10",
+        "damage": "1d-3 cr",
+        "st": "",
+        "mode": "Punch",
+        "level": "",
+        "modifierTags": "",
+        "extraAttacks": 0,
+        "consumeAction": true,
+        "weight": "",
+        "techlevel": "",
+        "cost": "",
+        "reach": "C",
+        "parry": "8",
+        "block": "",
+        "baseParryPenalty": -4,
+        "name": "Natural Attacks",
+        "itemModifiers": "",
+        "addToQuickRoll": false
+      },
+      "00002": {
+        "notes": "",
+        "pageref": "B271",
+        "contains": {},
+        "uuid": "",
+        "parentuuid": "",
+        "originalName": "Natural Attacks",
+        "import": "8",
+        "damage": "1d-2 cr",
+        "st": "",
+        "mode": "Kick",
+        "level": "",
+        "modifierTags": "",
+        "extraAttacks": 0,
+        "consumeAction": true,
+        "weight": "",
+        "techlevel": "",
+        "cost": "",
+        "reach": "C,1",
+        "parry": "",
+        "block": "",
+        "baseParryPenalty": -4,
+        "name": "Natural Attacks",
+        "itemModifiers": "",
+        "addToQuickRoll": false
+      }
+    },
+    "ranged": {},
+    "conditionalmods": {},
+    "hitlocations": {
+      "00000": {
+        "where": "Eye",
+        "import": 0,
+        "equipment": "",
+        "penalty": "-9",
+        "roll": "-",
+        "dr": 0,
+        "drItem": 0,
+        "drMod": 0,
+        "drCap": 0
+      },
+      "00001": {
+        "where": "Skull",
+        "import": 2,
+        "equipment": "",
+        "penalty": "-7",
+        "roll": "3-4",
+        "dr": 2,
+        "drItem": 0,
+        "drMod": 0,
+        "drCap": 2
+      },
+      "00002": {
+        "where": "Face",
+        "import": 0,
+        "equipment": "",
+        "penalty": "-5",
+        "roll": "5",
+        "dr": 0,
+        "drItem": 0,
+        "drMod": 0,
+        "drCap": 0
+      },
+      "00003": {
+        "where": "Right Leg",
+        "import": 0,
+        "equipment": "",
+        "penalty": "-2",
+        "roll": "6-7",
+        "dr": 0,
+        "drItem": 0,
+        "drMod": 0,
+        "drCap": 0
+      },
+      "00004": {
+        "where": "Right Arm",
+        "import": 0,
+        "equipment": "",
+        "penalty": "-2",
+        "roll": "8",
+        "dr": 0,
+        "drItem": 0,
+        "drMod": 0,
+        "drCap": 0
+      },
+      "00005": {
+        "where": "Torso",
+        "import": 0,
+        "equipment": "",
+        "penalty": "0",
+        "roll": "9-10",
+        "dr": 0,
+        "drItem": 0,
+        "drMod": 0,
+        "drCap": 0
+      },
+      "00006": {
+        "where": "Groin",
+        "import": 0,
+        "equipment": "",
+        "penalty": "-3",
+        "roll": "11",
+        "dr": 0,
+        "drItem": 0,
+        "drMod": 0,
+        "drCap": 0
+      },
+      "00007": {
+        "where": "Left Arm",
+        "import": 0,
+        "equipment": "",
+        "penalty": "-2",
+        "roll": "12",
+        "dr": 0,
+        "drItem": 0,
+        "drMod": 0,
+        "drCap": 0
+      },
+      "00008": {
+        "where": "Left Leg",
+        "import": 0,
+        "equipment": "",
+        "penalty": "-2",
+        "roll": "13-14",
+        "dr": 0,
+        "drItem": 0,
+        "drMod": 0,
+        "drCap": 0
+      },
+      "00009": {
+        "where": "Hand",
+        "import": 0,
+        "equipment": "",
+        "penalty": "-4",
+        "roll": "15",
+        "dr": 0,
+        "drItem": 0,
+        "drMod": 0,
+        "drCap": 0
+      },
+      "00010": {
+        "where": "Foot",
+        "import": 0,
+        "equipment": "",
+        "penalty": "-4",
+        "roll": "16",
+        "dr": 0,
+        "drItem": 0,
+        "drMod": 0,
+        "drCap": 0
+      },
+      "00011": {
+        "where": "Neck",
+        "import": 0,
+        "equipment": "",
+        "penalty": "-5",
+        "roll": "17-18",
+        "dr": 0,
+        "drItem": 0,
+        "drMod": 0,
+        "drCap": 0
+      },
+      "00012": {
+        "where": "Vitals",
+        "import": 0,
+        "equipment": "",
+        "penalty": "-3",
+        "roll": "-",
+        "dr": 0,
+        "drItem": 0,
+        "drMod": 0,
+        "drCap": 0
+      }
+    },
+    "encumbrance": {
+      "00000": {
+        "key": "enc0",
+        "level": 0,
+        "dodge": 8,
+        "weight": "20 lb",
+        "move": 5,
+        "current": true
+      },
+      "00001": {
+        "key": "enc1",
+        "level": 1,
+        "dodge": 7,
+        "weight": "40 lb",
+        "move": 4,
+        "current": false
+      },
+      "00002": {
+        "key": "enc2",
+        "level": 2,
+        "dodge": 6,
+        "weight": "60 lb",
+        "move": 3,
+        "current": false
+      },
+      "00003": {
+        "key": "enc3",
+        "level": 3,
+        "dodge": 5,
+        "weight": "120 lb",
+        "move": 2,
+        "current": false
+      },
+      "00004": {
+        "key": "enc4",
+        "level": 4,
+        "dodge": 4,
+        "weight": "200 lb",
+        "move": 1,
+        "current": false
+      }
+    },
+    "notes": {},
+    "equipment": {
+      "carried": {},
+      "other": {}
+    },
+    "liftingmoving": {
+      "basiclift": "20 lb",
+      "carryonback": "300 lb",
+      "onehandedlift": "40 lb",
+      "runningshove": "480 lb",
+      "shiftslightly": "1000 lb",
+      "shove": "240 lb",
+      "twohandedlift": "160 lb"
+    },
+    "reactions": {},
+    "additionalresources": {
+      "bodyplan": "humanoid",
+      "tracker": {},
+      "importname": "Obeth Herinckx.gcs"
+    },
+    "conditions": {
+      "actions": {
+        "maxActions": 1,
+        "maxBlocks": 1
+      },
+      "posture": "standing",
+      "usermods": []
+    },
+    "conditionalinjury": {
+      "RT": {
+        "value": 4,
+        "points": 0
+      },
+      "injury": {
+        "severity": "",
+        "daystoheal": 0
+      }
+    },
+    "backupItemInfo": {},
+    "lastImport": "Oct 15 2026 15:21:09",
+    "currentdodge": 8
+  },
+  "prototypeToken": {
+    "name": "Obeth Herinckx",
+    "displayName": 0,
+    "actorLink": false,
+    "width": 1,
+    "height": 1,
+    "depth": 1,
+    "texture": {
+      "src": "icons/svg/mystery-man.svg",
+      "anchorX": 0.5,
+      "anchorY": 0.5,
+      "fit": "contain",
+      "scaleX": 1,
+      "scaleY": 1,
+      "tint": "#ffffff",
+      "alphaThreshold": 0.75
+    },
+    "lockRotation": false,
+    "rotation": 0,
+    "alpha": 1,
+    "disposition": -1,
+    "displayBars": 0,
+    "bar1": {
+      "attribute": "HP"
+    },
+    "bar2": {
+      "attribute": "FP"
+    },
+    "light": {
+      "negative": false,
+      "priority": 0,
+      "alpha": 0.5,
+      "angle": 360,
+      "bright": 0,
+      "color": null,
+      "coloration": 1,
+      "dim": 0,
+      "attenuation": 0.5,
+      "luminosity": 0.5,
+      "saturation": 0,
+      "contrast": 0,
+      "shadows": 0,
+      "animation": {
+        "type": null,
+        "speed": 5,
+        "intensity": 5,
+        "reverse": false
+      },
+      "darkness": {
+        "min": 0,
+        "max": 1
+      }
+    },
+    "sight": {
+      "enabled": false,
+      "range": 0,
+      "angle": 360,
+      "visionMode": "basic",
+      "color": null,
+      "attenuation": 0.1,
+      "brightness": 0,
+      "saturation": 0,
+      "contrast": 0
+    },
+    "detectionModes": {},
+    "occludable": {
+      "radius": 0
+    },
+    "ring": {
+      "enabled": false,
+      "colors": {
+        "ring": null,
+        "background": null
+      },
+      "effects": 1,
+      "subject": {
+        "scale": 1,
+        "texture": null
+      }
+    },
+    "turnMarker": {
+      "mode": 1,
+      "animation": null,
+      "src": null,
+      "disposition": false
+    },
+    "movementAction": null,
+    "flags": {},
+    "randomImg": false,
+    "appendNumber": false,
+    "prependAdjective": false
+  },
+  "items": [],
+  "effects": [],
+  "folder": null,
+  "sort": 0,
+  "ownership": {
+    "default": 0
+  },
+  "flags": {
+    "core": {
+      "sheetClass": "gurps.GurpsActorSheet"
+    }
+  }
+}

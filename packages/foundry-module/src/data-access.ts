@@ -1,6 +1,11 @@
 import { MODULE_ID, ERROR_MESSAGES, TOKEN_DISPOSITIONS } from './constants.js';
 import { permissionManager } from './permissions.js';
 import { transactionManager } from './transaction-manager.js';
+import {
+  findGurpsEntries,
+  summarizeGurpsActor,
+  type GurpsEntryCategory,
+} from './gurps/character-reader.js';
 
 // The same five characters foundry.utils.escapeHTML replaces in v14, kept local because
 // that helper isn't confirmed in v13, this module's minimum.
@@ -7419,6 +7424,66 @@ export class FoundryDataAccess {
       console.error(`[${MODULE_ID}] Error getting actor ownership:`, error);
       throw error;
     }
+  }
+
+  /**
+   * Resolve a GURPS actor for the read tools, or explain why it can't be read.
+   * Only the nested-object data model (`gurps.use-foundry-items` off) is supported so far.
+   */
+  private resolveGurpsActor(identifier: string, tool: string): { actor?: any; error?: string } {
+    this.validateFoundryState();
+
+    const systemId = (game.system as any).id;
+    if (systemId !== 'gurps') {
+      return { error: `${tool} requires the GURPS system (current: "${systemId}")` };
+    }
+
+    let useFoundryItems = false;
+    try {
+      useFoundryItems = !!(game.settings as any).get('gurps', 'use-foundry-items');
+    } catch {
+      // Setting missing in this system version: the nested-object model is the only one.
+    }
+    if (useFoundryItems) {
+      return {
+        error: `${tool} does not support the "Use Foundry Items" GURPS setting yet; turn it off or read the sheet directly`,
+      };
+    }
+
+    const actor = this.findActorByIdentifier(identifier);
+    if (!actor) return { error: `Actor not found: ${identifier}` };
+    return { actor };
+  }
+
+  /**
+   * GURPS: compact summary of an actor's stats, pools, defenses and lists.
+   */
+  async gurpsGetCharacter(data: { actor: string }): Promise<any> {
+    const { actor, error } = this.resolveGurpsActor(data.actor, 'gurps-get-character');
+    if (error) return { success: false, error };
+    return { success: true, character: summarizeGurpsActor(actor) };
+  }
+
+  /**
+   * GURPS: full data for list entries (traits, skills, spells, attacks, equipment, notes)
+   * matching a name, dotted path or uuid.
+   */
+  async gurpsGetEntry(data: {
+    actor: string;
+    entry: string;
+    category?: GurpsEntryCategory;
+  }): Promise<any> {
+    const { actor, error } = this.resolveGurpsActor(data.actor, 'gurps-get-entry');
+    if (error) return { success: false, error };
+
+    const matches = findGurpsEntries(actor, data.entry, data.category);
+    if (matches.length === 0) {
+      return {
+        success: false,
+        error: `No entry matching "${data.entry}" on ${actor.name}${data.category ? ` in ${data.category}` : ''}`,
+      };
+    }
+    return { success: true, actor: { id: actor.id, name: actor.name }, matches };
   }
 
   /**

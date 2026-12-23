@@ -1,0 +1,45 @@
+# GURPS support: Phase 1 notes
+
+Phase 1 adds two read tools: `gurps-get-character` (compact summary) and `gurps-get-entry`
+(full data for named list entries). The bridge side is `packages/foundry-module/src/gurps/character-reader.ts`,
+`gurpsGetCharacter` / `gurpsGetEntry` in `data-access.ts`, and their handlers in `queries.ts`.
+The server side is `packages/mcp-server/src/tools/gurps/get-character.ts`.
+
+## Live check (2026-12-23)
+
+World `exalted-x-gurps`, GURPS 0.18.23, Foundry 14. Both tools loaded (52 tools in total).
+
+- **Test Subject**: ST 12 DX 13 IQ 11 HT 12 Will 12 Per 12, HP 11/14, FP 10/12, Basic Speed 6.25,
+  11 skills, 2 spells, Background traits nested with their container, Matches inside the
+  Small Backpack. Matches the sheet.
+- **Test Bandit**, by its unlinked token id `Xh5Pmq5RruCBqBGl`: reads the token's own copy
+  (`type: enemy`, `isToken: true`). Name lookup gives the Broadsword skill at 10.
+- **Obeth Herinckx**: near-empty default character (all 10s, Natural Attacks only).
+- `gurps-get-entry`: "Broadsword" returns the skill, the Swung and Thrust melee modes and the
+  equipment item; `category: skills` narrows it to the skill. "Hard to Kill" partial-matches
+  "Hard to Kill 1" with notes "Roll [HT+1] to stay alive".
+
+## Encumbrance
+
+The live actor reports **level 0** (Move 6, Dodge 10) for Test Subject, though it carries
+about 34.25 lb against a 29 lb Basic Lift, which would be Light (level 1).
+
+This is the system working as set up, not a reader bug: the world setting
+`gurps.automatic-encumbrance` is stored as `false` in this world (also the system default). With it off, the level flagged
+`current` is whatever was imported or clicked on the sheet; `GurpsActor._calculateWeights`
+(`module/actor/actor.js`) only calls `checkEncumbance` when the setting is on. It still sums
+carried weight into `system.eqtsummary.eqtlbs`.
+
+So the summary now reports `encumbrance.carriedWeight` next to the stored level, letting a
+caller see the mismatch. Turning on automatic encumbrance in the world would make the level
+follow carried weight; that is a campaign choice for the GM.
+
+## Small fixes from the check
+
+- Weights are rounded to 3 decimals (Arrow showed `0.09999999999999999`).
+- `encumbrance.carriedWeight` added (above). Bridge-only change: needs a Foundry refresh.
+
+## Dev loop note
+
+After the backend restarts, the bridge reconnects on its own within about a minute
+(heartbeat auto-reconnect); tools report "module not connected" until then.

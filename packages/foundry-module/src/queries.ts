@@ -102,6 +102,10 @@ export class QueryHandlers {
     CONFIG.queries[`${modulePrefix}.updateWfrp4eActor`] = this.handleUpdateWfrp4eActor.bind(this);
     CONFIG.queries[`${modulePrefix}.addWfrp4eItems`] = this.handleAddWfrp4eItems.bind(this);
 
+    // GURPS read-only character queries
+    CONFIG.queries[`${modulePrefix}.gurpsGetCharacter`] = this.handleGurpsGetCharacter.bind(this);
+    CONFIG.queries[`${modulePrefix}.gurpsGetEntry`] = this.handleGurpsGetEntry.bind(this);
+
     // Token manipulation queries
     CONFIG.queries[`${modulePrefix}.moveToken`] = this.handleMoveToken.bind(this);
     CONFIG.queries[`${modulePrefix}.updateToken`] = this.handleUpdateToken.bind(this);
@@ -914,6 +918,46 @@ export class QueryHandlers {
     } catch (error) {
       throw new Error(
         `Failed to update WFRP4e actor: ${error instanceof Error ? error.message : 'Unknown error'}`
+      );
+    }
+  }
+
+  /**
+   * GURPS: compact character summary. GM-only, read-only.
+   */
+  async handleGurpsGetCharacter(data: any): Promise<any> {
+    try {
+      const gmCheck = this.validateGMAccess();
+      if (!gmCheck.allowed) {
+        return { error: 'Access denied', success: false };
+      }
+      if (!data.actor) {
+        throw new Error('actor (name, id or token id) is required');
+      }
+      return await this.dataAccess.gurpsGetCharacter(data);
+    } catch (error) {
+      throw new Error(
+        `Failed to read GURPS character: ${error instanceof Error ? error.message : 'Unknown error'}`
+      );
+    }
+  }
+
+  /**
+   * GURPS: full data for one or more list entries. GM-only, read-only.
+   */
+  async handleGurpsGetEntry(data: any): Promise<any> {
+    try {
+      const gmCheck = this.validateGMAccess();
+      if (!gmCheck.allowed) {
+        return { error: 'Access denied', success: false };
+      }
+      if (!data.actor || !data.entry) {
+        throw new Error('actor and entry are required');
+      }
+      return await this.dataAccess.gurpsGetEntry(data);
+    } catch (error) {
+      throw new Error(
+        `Failed to read GURPS entry: ${error instanceof Error ? error.message : 'Unknown error'}`
       );
     }
   }

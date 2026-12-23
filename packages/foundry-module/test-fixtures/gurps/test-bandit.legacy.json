@@ -1,0 +1,690 @@
+{
+  "name": "Test Bandit",
+  "type": "enemy",
+  "system": {
+    "attributes": {
+      "ST": {
+        "import": 11,
+        "value": 10,
+        "points": 10,
+        "dtype": "Number"
+      },
+      "DX": {
+        "import": 11,
+        "value": 10,
+        "points": 20,
+        "dtype": "Number"
+      },
+      "IQ": {
+        "import": 9,
+        "value": 10,
+        "points": -20,
+        "dtype": "Number"
+      },
+      "HT": {
+        "import": 10,
+        "value": 10,
+        "points": 0,
+        "dtype": "Number"
+      },
+      "WILL": {
+        "import": 9,
+        "value": 10,
+        "points": 0,
+        "dtype": "Number"
+      },
+      "PER": {
+        "import": 9,
+        "value": 10,
+        "points": 0,
+        "dtype": "Number"
+      },
+      "QN": {
+        "import": 0,
+        "value": 10,
+        "points": 0,
+        "dtype": "Number"
+      }
+    },
+    "HP": {
+      "value": 10,
+      "min": 0,
+      "max": 10,
+      "points": -2
+    },
+    "FP": {
+      "value": 10,
+      "min": 0,
+      "max": 10,
+      "points": 0
+    },
+    "QP": {
+      "value": 0,
+      "min": 0,
+      "max": 0,
+      "points": 0
+    },
+    "dodge": {
+      "value": 0,
+      "enc_level": 0
+    },
+    "basicmove": {
+      "value": "5",
+      "points": 0
+    },
+    "basicspeed": {
+      "value": "5.25",
+      "points": 0
+    },
+    "parry": 0,
+    "currentmove": 5,
+    "thrust": "1d-1",
+    "swing": "1d+1",
+    "frightcheck": 9,
+    "hearing": 9,
+    "tastesmell": 9,
+    "vision": 9,
+    "touch": 9,
+    "ads": {
+      "00000": {
+        "notes": "",
+        "pageref": "B271",
+        "contains": {},
+        "uuid": "t3ltgULyKvMkMqUfx",
+        "parentuuid": "",
+        "originalName": "Natural Attacks",
+        "name": "Natural Attacks",
+        "points": 0,
+        "save": false,
+        "itemid": "",
+        "itemInfo": {},
+        "fromItem": "",
+        "addToQuickRoll": false,
+        "note": "",
+        "cr": null,
+        "itemModifiers": "",
+        "modifierTags": ""
+      }
+    },
+    "languages": {},
+    "skills": {
+      "00000": {
+        "notes": "",
+        "pageref": "B208",
+        "contains": {},
+        "uuid": "sQYZxobFeDKZsYH71",
+        "parentuuid": "",
+        "originalName": "Broadsword",
+        "name": "Broadsword",
+        "points": 1,
+        "save": false,
+        "itemid": "",
+        "itemInfo": {},
+        "fromItem": "",
+        "addToQuickRoll": false,
+        "import": 10,
+        "level": "",
+        "type": "SKILL",
+        "relativelevel": "DX-1",
+        "modifierTags": "",
+        "consumeAction": false,
+        "itemModifiers": ""
+      }
+    },
+    "spells": {},
+    "money": {},
+    "traits": {
+      "title": "",
+      "race": "",
+      "height": "5'10\"",
+      "weight": "151 lb",
+      "age": "15",
+      "birthday": "June 7",
+      "religion": "",
+      "gender": "Male",
+      "eyes": "Hazel",
+      "hair": "Black",
+      "hand": "Left",
+      "skin": "Olive",
+      "sizemod": "+0",
+      "techlevel": "3",
+      "createdon": "Dec 23, 2026, 4:12 PM",
+      "modifiedon": "Dec 23, 2026, 4:26 PM",
+      "player": "Test Player"
+    },
+    "totalpoints": {
+      "attributes": 8,
+      "ads": 0,
+      "disads": 0,
+      "quirks": 0,
+      "skills": 1,
+      "spells": 0,
+      "total": 150,
+      "unspent": 141,
+      "race": 0
+    },
+    "melee": {
+      "00000": {
+        "notes": "",
+        "pageref": "B271",
+        "contains": {},
+        "uuid": "",
+        "parentuuid": "",
+        "originalName": "Natural Attacks",
+        "import": "11",
+        "damage": "1d-2 cr",
+        "st": "",
+        "mode": "Bite",
+        "level": "",
+        "modifierTags": "",
+        "extraAttacks": 0,
+        "consumeAction": true,
+        "weight": "",
+        "techlevel": "",
+        "cost": "",
+        "reach": "C",
+        "parry": "",
+        "block": "",
+        "baseParryPenalty": -4,
+        "name": "Natural Attacks",
+        "itemModifiers": "",
+        "addToQuickRoll": false
+      },
+      "00001": {
+        "notes": "",
+        "pageref": "B271",
+        "contains": {},
+        "uuid": "",
+        "parentuuid": "",
+        "originalName": "Natural Attacks",
+        "import": "11",
+        "damage": "1d-2 cr",
+        "st": "",
+        "mode": "Punch",
+        "level": "",
+        "modifierTags": "",
+        "extraAttacks": 0,
+        "consumeAction": true,
+        "weight": "",
+        "techlevel": "",
+        "cost": "",
+        "reach": "C",
+        "parry": "8",
+        "block": "",
+        "baseParryPenalty": -4,
+        "name": "Natural Attacks",
+        "itemModifiers": "",
+        "addToQuickRoll": false
+      },
+      "00002": {
+        "notes": "",
+        "pageref": "B271",
+        "contains": {},
+        "uuid": "",
+        "parentuuid": "",
+        "originalName": "Natural Attacks",
+        "import": "9",
+        "damage": "1d-1 cr",
+        "st": "",
+        "mode": "Kick",
+        "level": "",
+        "modifierTags": "",
+        "extraAttacks": 0,
+        "consumeAction": true,
+        "weight": "",
+        "techlevel": "",
+        "cost": "",
+        "reach": "C,1",
+        "parry": "",
+        "block": "",
+        "baseParryPenalty": -4,
+        "name": "Natural Attacks",
+        "itemModifiers": "",
+        "addToQuickRoll": false
+      },
+      "00003": {
+        "notes": "",
+        "pageref": "B271",
+        "contains": {},
+        "uuid": "",
+        "parentuuid": "",
+        "import": "10",
+        "damage": "1d+2 cut",
+        "st": "10",
+        "mode": "Swung",
+        "level": "",
+        "modifierTags": "",
+        "extraAttacks": 0,
+        "consumeAction": true,
+        "weight": "",
+        "techlevel": "2",
+        "cost": "",
+        "reach": "1",
+        "parry": "8",
+        "block": "",
+        "baseParryPenalty": -4,
+        "name": "Broadsword",
+        "itemModifiers": "",
+        "addToQuickRoll": false
+      },
+      "00004": {
+        "notes": "",
+        "pageref": "B271",
+        "contains": {},
+        "uuid": "",
+        "parentuuid": "",
+        "import": "10",
+        "damage": "1d cr",
+        "st": "10",
+        "mode": "Thrust",
+        "level": "",
+        "modifierTags": "",
+        "extraAttacks": 0,
+        "consumeAction": true,
+        "weight": "",
+        "techlevel": "2",
+        "cost": "",
+        "reach": "1",
+        "parry": "8",
+        "block": "",
+        "baseParryPenalty": -4,
+        "name": "Broadsword",
+        "itemModifiers": "",
+        "addToQuickRoll": false
+      }
+    },
+    "ranged": {},
+    "conditionalmods": {},
+    "hitlocations": {
+      "00000": {
+        "where": "Eye",
+        "import": 0,
+        "equipment": "",
+        "penalty": "-9",
+        "roll": "-",
+        "dr": 0,
+        "drItem": 0,
+        "drMod": 0,
+        "drCap": 0
+      },
+      "00001": {
+        "where": "Skull",
+        "import": 2,
+        "equipment": "",
+        "penalty": "-7",
+        "roll": "3-4",
+        "dr": 2,
+        "drItem": 0,
+        "drMod": 0,
+        "drCap": 2
+      },
+      "00002": {
+        "where": "Face",
+        "import": 0,
+        "equipment": "",
+        "penalty": "-5",
+        "roll": "5",
+        "dr": 0,
+        "drItem": 0,
+        "drMod": 0,
+        "drCap": 0
+      },
+      "00003": {
+        "where": "Right Leg",
+        "import": 0,
+        "equipment": "",
+        "penalty": "-2",
+        "roll": "6-7",
+        "dr": 0,
+        "drItem": 0,
+        "drMod": 0,
+        "drCap": 0
+      },
+      "00004": {
+        "where": "Right Arm",
+        "import": 0,
+        "equipment": "",
+        "penalty": "-2",
+        "roll": "8",
+        "dr": 0,
+        "drItem": 0,
+        "drMod": 0,
+        "drCap": 0
+      },
+      "00005": {
+        "where": "Torso",
+        "import": 2,
+        "equipment": "",
+        "penalty": "0",
+        "roll": "9-10",
+        "dr": 2,
+        "drItem": 0,
+        "drMod": 0,
+        "drCap": 2
+      },
+      "00006": {
+        "where": "Groin",
+        "import": 2,
+        "equipment": "",
+        "penalty": "-3",
+        "roll": "11",
+        "dr": 2,
+        "drItem": 0,
+        "drMod": 0,
+        "drCap": 2
+      },
+      "00007": {
+        "where": "Left Arm",
+        "import": 0,
+        "equipment": "",
+        "penalty": "-2",
+        "roll": "12",
+        "dr": 0,
+        "drItem": 0,
+        "drMod": 0,
+        "drCap": 0
+      },
+      "00008": {
+        "where": "Left Leg",
+        "import": 0,
+        "equipment": "",
+        "penalty": "-2",
+        "roll": "13-14",
+        "dr": 0,
+        "drItem": 0,
+        "drMod": 0,
+        "drCap": 0
+      },
+      "00009": {
+        "where": "Hand",
+        "import": 0,
+        "equipment": "",
+        "penalty": "-4",
+        "roll": "15",
+        "dr": 0,
+        "drItem": 0,
+        "drMod": 0,
+        "drCap": 0
+      },
+      "00010": {
+        "where": "Foot",
+        "import": 0,
+        "equipment": "",
+        "penalty": "-4",
+        "roll": "16",
+        "dr": 0,
+        "drItem": 0,
+        "drMod": 0,
+        "drCap": 0
+      },
+      "00011": {
+        "where": "Neck",
+        "import": 0,
+        "equipment": "",
+        "penalty": "-5",
+        "roll": "17-18",
+        "dr": 0,
+        "drItem": 0,
+        "drMod": 0,
+        "drCap": 0
+      },
+      "00012": {
+        "where": "Vitals",
+        "import": 2,
+        "equipment": "",
+        "penalty": "-3",
+        "roll": "-",
+        "dr": 2,
+        "drItem": 0,
+        "drMod": 0,
+        "drCap": 2
+      }
+    },
+    "encumbrance": {
+      "00000": {
+        "key": "enc0",
+        "level": 0,
+        "dodge": 8,
+        "weight": "24 lb",
+        "move": 5,
+        "current": true
+      },
+      "00001": {
+        "key": "enc1",
+        "level": 1,
+        "dodge": 7,
+        "weight": "48 lb",
+        "move": 4,
+        "current": false
+      },
+      "00002": {
+        "key": "enc2",
+        "level": 2,
+        "dodge": 6,
+        "weight": "72 lb",
+        "move": 3,
+        "current": false
+      },
+      "00003": {
+        "key": "enc3",
+        "level": 3,
+        "dodge": 5,
+        "weight": "144 lb",
+        "move": 2,
+        "current": false
+      },
+      "00004": {
+        "key": "enc4",
+        "level": 4,
+        "dodge": 4,
+        "weight": "240 lb",
+        "move": 1,
+        "current": false
+      }
+    },
+    "notes": {},
+    "equipment": {
+      "carried": {
+        "00000": {
+          "notes": "",
+          "pageref": "B271",
+          "contains": {},
+          "uuid": "eSUoi8s0PQP4kGUZr",
+          "parentuuid": "",
+          "originalName": "Broadsword",
+          "equipped": true,
+          "carried": true,
+          "count": 1,
+          "cost": 500,
+          "weight": 3,
+          "location": "",
+          "techlevel": "2",
+          "legalityclass": "4",
+          "categories": "",
+          "costsum": 500,
+          "weightsum": 3,
+          "uses": 0,
+          "maxuses": 0,
+          "ignoreImportQty": false,
+          "itemid": "",
+          "collapsed": {},
+          "itemInfo": {},
+          "originalCount": 1,
+          "name": "Broadsword",
+          "itemModifiers": "",
+          "addToQuickRoll": false,
+          "modifierTags": ""
+        },
+        "00001": {
+          "notes": "",
+          "pageref": "B283",
+          "contains": {},
+          "uuid": "eARLUY7jbqWL46KaC",
+          "parentuuid": "",
+          "originalName": "Leather Armor",
+          "equipped": true,
+          "carried": true,
+          "count": 1,
+          "cost": 100,
+          "weight": 10,
+          "location": "",
+          "techlevel": "1",
+          "legalityclass": "4",
+          "categories": "",
+          "costsum": 100,
+          "weightsum": 10,
+          "uses": 0,
+          "maxuses": 0,
+          "ignoreImportQty": false,
+          "itemid": "",
+          "collapsed": {},
+          "itemInfo": {},
+          "originalCount": 1,
+          "name": "Leather Armor",
+          "itemModifiers": "",
+          "addToQuickRoll": false,
+          "modifierTags": ""
+        }
+      },
+      "other": {}
+    },
+    "liftingmoving": {
+      "basiclift": "24 lb",
+      "carryonback": "360 lb",
+      "onehandedlift": "48 lb",
+      "runningshove": "576 lb",
+      "shiftslightly": "1200 lb",
+      "shove": "288 lb",
+      "twohandedlift": "192 lb"
+    },
+    "reactions": {},
+    "additionalresources": {
+      "bodyplan": "humanoid",
+      "tracker": {},
+      "importname": "test-bandit.gcs"
+    },
+    "conditions": {
+      "actions": {
+        "maxActions": 1,
+        "maxBlocks": 1
+      },
+      "usermods": [],
+      "posture": "standing"
+    },
+    "conditionalinjury": {
+      "RT": {
+        "value": 4,
+        "points": 0
+      },
+      "injury": {
+        "severity": "",
+        "daystoheal": 0
+      }
+    },
+    "backupItemInfo": {},
+    "lastImport": "Dec 23 2026 16:30:30",
+    "currentdodge": 8
+  },
+  "folder": "ocfbhxjrWzMVyBaL",
+  "_id": "1r1VS0Ob9Bl6o31G",
+  "img": "icons/svg/mystery-man.svg",
+  "prototypeToken": {
+    "name": "Test Bandit",
+    "displayName": 0,
+    "actorLink": false,
+    "width": 1,
+    "height": 1,
+    "depth": 1,
+    "texture": {
+      "src": "icons/svg/mystery-man.svg",
+      "anchorX": 0.5,
+      "anchorY": 0.5,
+      "fit": "contain",
+      "scaleX": 1,
+      "scaleY": 1,
+      "tint": "#ffffff",
+      "alphaThreshold": 0.75
+    },
+    "lockRotation": false,
+    "rotation": 0,
+    "alpha": 1,
+    "disposition": -1,
+    "displayBars": 0,
+    "bar1": {
+      "attribute": "HP"
+    },
+    "bar2": {
+      "attribute": "FP"
+    },
+    "light": {
+      "negative": false,
+      "priority": 0,
+      "alpha": 0.5,
+      "angle": 360,
+      "bright": 0,
+      "color": null,
+      "coloration": 1,
+      "dim": 0,
+      "attenuation": 0.5,
+      "luminosity": 0.5,
+      "saturation": 0,
+      "contrast": 0,
+      "shadows": 0,
+      "animation": {
+        "type": null,
+        "speed": 5,
+        "intensity": 5,
+        "reverse": false
+      },
+      "darkness": {
+        "min": 0,
+        "max": 1
+      }
+    },
+    "sight": {
+      "enabled": false,
+      "range": 0,
+      "angle": 360,
+      "visionMode": "basic",
+      "color": null,
+      "attenuation": 0.1,
+      "brightness": 0,
+      "saturation": 0,
+      "contrast": 0
+    },
+    "detectionModes": {},
+    "occludable": {
+      "radius": 0
+    },
+    "ring": {
+      "enabled": false,
+      "colors": {
+        "ring": null,
+        "background": null
+      },
+      "effects": 1,
+      "subject": {
+        "scale": 1,
+        "texture": null
+      }
+    },
+    "turnMarker": {
+      "mode": 1,
+      "animation": null,
+      "src": null,
+      "disposition": false
+    },
+    "movementAction": null,
+    "flags": {},
+    "randomImg": false,
+    "appendNumber": false,
+    "prependAdjective": false
+  },
+  "items": [],
+  "effects": [],
+  "sort": 0,
+  "ownership": {
+    "default": 0
+  },
+  "flags": {}
+}

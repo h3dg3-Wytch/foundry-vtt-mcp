@@ -27,9 +27,21 @@ nest through a `contains` object with the same shape.
 | Resource trackers            | `system.additionalresources.tracker`                         | keyed list; empty on Obeth                                                         |
 | Last GCS import              | `system.additionalresources.importname`, `system.lastImport` |                                                                                    |
 
-Fixture: `packages/foundry-module/test-fixtures/gurps/obeth-herinckx.legacy.json`
-(player name and ownership removed). Obeth is a default 0-point character with one trait
-(Natural Attacks) and three natural attacks.
+Fixtures in `packages/foundry-module/test-fixtures/gurps/` (player name and ownership removed):
+
+| Fixture                      | Source                | Covers                                                                                                                                                                                                                                                                                        |
+| ---------------------------- | --------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `obeth-herinckx.legacy.json` | default GCS character | the minimum: one trait, three natural attacks                                                                                                                                                                                                                                                 |
+| `test-subject.legacy.json`   | `test-subject.gcs`    | 7 traits incl. a container of 3, leveled and modified traits, a roll formula in notes, 11 skills (all difficulties, a specialty, a technique), 2 spells, 6 melee and 2 ranged modes, 6 carried items incl. a container and quantity 12, 1 other item, 2 notes, 1 reaction, HP 11/14, FP 10/12 |
+| `test-bandit.legacy.json`    | `test-bandit.gcs`     | an `enemy` actor with one skill, a weapon and armor                                                                                                                                                                                                                                           |
+
+Import notes:
+
+- Trait names get their level appended (`Magery 1`, `Damage Resistance 2`), and modifier names
+  are moved into `notes`.
+- A GCS `.gcs` file is kept next to each fixture, so the fixture can be rebuilt by re-importing.
+- Encumbrance imported as level 0 (None) although Test Subject carries about 34 lb against a
+  29 lb basic lift. To check: whether the system recalculates encumbrance or trusts GCS.
 
 **Decision:** the Phase 1 reader targets the nested-object model first. Supporting
 `use-foundry-items: true` (data in embedded `feature`, `skill`, `spell`, `equipment`,
@@ -57,6 +69,14 @@ no click event, which actor it uses when one is passed, and what it returns.
 - `actor.trackersByName` returns them by name; `GurpsActor.addTrackerToDataObject` adds one.
 - Tracker templates are the world setting `gurps.resource-tracker.templates`. That is the hook
   for giving every Exalt mote pools automatically.
+- **GCS custom pools are not imported.** `importAttributesFromGCS`
+  (`module/actor/actor-importer.js:1380`) reads only fixed attribute IDs (`st`, `dx`, `iq`, `ht`,
+  `will`, `per`, `qn`, `hp`, `fp`, `qp`, speed, move, senses). Test Subject's `motes` pool (7/10)
+  was dropped; its tracker list is empty after import.
+- Templates marked `autoapply` are added to actors that lack them
+  (`ResourceTrackerManager.getMissingRequiredTemplates`, `resource-tracker-manager.js:84`).
+- Consequence for Exalted: either define mote trackers as auto-applied templates in Foundry, or
+  have a later `gurps-import-gcs` tool copy custom GCS pools into trackers after the import.
 
 ## 5. Still open
 

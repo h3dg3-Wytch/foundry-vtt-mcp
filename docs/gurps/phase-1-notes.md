@@ -37,7 +37,7 @@ follow carried weight; that is a campaign choice for the GM.
 ## Small fixes from the check
 
 - Weights are rounded to 3 decimals (Arrow showed `0.09999999999999999`).
-- `encumbrance.carriedWeight` added (above). Bridge-only change: needs a Foundry refresh.
+- `encumbrance.carriedWeight` added (above). Bridge-only change; after a Foundry refresh both showed live (carriedWeight 34.25, Arrow 0.1).
 
 ## Dev loop note
 

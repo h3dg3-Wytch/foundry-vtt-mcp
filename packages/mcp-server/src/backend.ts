@@ -38,6 +38,7 @@ import { WFRP4eUpdateActorTools } from './tools/wfrp4e/update-actor.js';
 import { WFRP4eAddItemsTools } from './tools/wfrp4e/add-items.js';
 import { GurpsCharacterTools } from './tools/gurps/get-character.js';
 import { GurpsPlayActionTools } from './tools/gurps/play-actions.js';
+import { MapImportTools } from './tools/map-import.js';
 import { GurpsEditTools } from './tools/gurps/edit-actor.js';
 
 import { MapGenerationTools } from './tools/map-generation.js';
@@ -1200,6 +1201,7 @@ async function startBackend(): Promise<void> {
   const compendiumTools = new CompendiumTools({ foundryClient, logger, systemRegistry });
 
   const sceneTools = new SceneTools({ foundryClient, logger });
+  const mapImportTools = new MapImportTools({ foundryClient, logger });
   const playlistTools = new PlaylistTools({ foundryClient, logger });
 
   const actorCreationTools = new ActorCreationTools({ foundryClient, logger });
@@ -1436,6 +1438,8 @@ async function startBackend(): Promise<void> {
     ...compendiumTools.getToolDefinitions(),
 
     ...sceneTools.getToolDefinitions(),
+
+    ...mapImportTools.getToolDefinitions(),
 
     ...actorCreationTools.getToolDefinitions(),
     ...actorManagementTools.getToolDefinitions(),
@@ -1839,6 +1843,11 @@ async function startBackend(): Promise<void> {
 
                 case 'list-scenes':
                   result = await mapGenerationTools.listScenes(args);
+
+                  break;
+
+                case 'import-map':
+                  result = await mapImportTools.handleImportMap(args);
 
                   break;
 

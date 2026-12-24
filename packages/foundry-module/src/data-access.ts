@@ -7489,7 +7489,10 @@ export class FoundryDataAccess {
   async gurpsGetCharacter(data: { actor: string }): Promise<any> {
     const { actor, error } = this.resolveGurpsActor(data.actor, 'gurps-get-character');
     if (error) return { success: false, error };
-    return { success: true, character: summarizeGurpsActor(actor) };
+    return {
+      success: true,
+      character: summarizeGurpsActor(actor, key => game.i18n?.localize(key) ?? key),
+    };
   }
 
   /**

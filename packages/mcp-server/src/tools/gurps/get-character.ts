@@ -51,6 +51,7 @@ export class GurpsCharacterTools {
         description:
           '[GURPS only] Read a GURPS character or enemy: ST/DX/IQ/HT/Will/Per, HP and FP ' +
           '(current/max), Basic Speed, Move, Dodge, thrust/swing damage, encumbrance, posture, ' +
+          'current maneuver, active conditions (stunned, reeling, …), ' +
           'hit locations with DR, resource trackers, reaction modifiers, and the name and level ' +
           'of every trait, skill, spell, melee and ranged attack and equipment item. Values are ' +
           'live (active effects included). Use gurps-get-entry for an entry’s full detail ' +

@@ -112,6 +112,38 @@ describe('summarizeGurpsActor', () => {
     ]);
   });
 
+  it('reports active conditions and the maneuver, but not the posture effect', () => {
+    const actor = structuredClone(obeth);
+    // A live actor holds effects in a Collection, whose iterator yields documents, and
+    // statuses in a Set.
+    actor.effects = new Set([
+      { name: 'GURPS.status.Stunned', statuses: new Set(['stun']), flags: {} },
+      {
+        name: 'Prone',
+        statuses: new Set(['prone']),
+        flags: { gurps: { effect: { type: 'posture' } } },
+      },
+      {
+        name: 'All-Out Attack (Double)',
+        statuses: new Set(['maneuver']),
+        flags: { gurps: { name: 'aoa_double', statusId: 'maneuver' } },
+      },
+      { name: 'Reeling', disabled: true, statuses: new Set(['reeling']) },
+      { name: 'Blessed', statuses: new Set() },
+    ]);
+    const localize = (key: string) => (key === 'GURPS.status.Stunned' ? 'Stunned' : key);
+
+    const summary = summarizeGurpsActor(actor, localize);
+    expect(summary.conditions).toEqual([{ id: 'stun', name: 'Stunned' }, { name: 'Blessed' }]);
+    expect(summary.maneuver).toBe('All-Out Attack (Double)');
+  });
+
+  it('gives an empty condition list and no maneuver when nothing is active', () => {
+    const summary = summarizeGurpsActor(subject);
+    expect(summary.conditions).toEqual([]);
+    expect(summary).not.toHaveProperty('maneuver');
+  });
+
   it('reports the stored encumbrance level next to the live carried weight', () => {
     // Live check: automatic encumbrance is off, so the level stays 0 at 34.25 lb carried.
     const actor = structuredClone(subject);

@@ -67,3 +67,29 @@ Things to know:
   creatures by, and the server-side builders of other systems are never called.
 - The system's own library import (`module/item-import.js`) only makes equipment packs.
 - This world has no compendium packs, so the filters are tested only against stubbed packs.
+
+### Adapter live check (2026-12-24)
+
+Same world and versions as above. Passed, apart from the compendium filters, which had no data to match:
+
+- `get-character`: Test Subject returns ST 12, HP 11/14, FP 10/12, Move 6, Dodge 10, matching
+  `gurps-get-character`. Test Bandit and Obeth Herinckx also return stats.
+- `manage-actors` `describe` returns the GURPS schema text.
+- `manage-world-items` `describe` returns the six item types and notes that `use-foundry-items` is off.
+  Before the Foundry refresh it answered "No enum schema available for this system": that reply
+  means the open client still runs an old bridge.
+- `search-compendium` offers and accepts `itemType`, `attribute` and `difficulty`, and reports
+  `gameSystem: gurps`. With no packs in the world it returns nothing, so matching and `details` are
+  still unchecked on real data.
+
+## Conditions and maneuver (added 2026-12-24)
+
+`gurps-get-character` now returns `conditions` (always a list, `{ id, name }`; `id` is what
+`toggle-token-condition` takes) and `maneuver` when one is set. GURPS stores both as ActiveEffects.
+Disabled effects are skipped, and the posture effect is left out because `posture` reports it.
+
+Conditions on an unlinked token live on that token: read it by token id, since the actor name reads
+the base actor.
+
+Live check: a Test Bandit token with Stunned on returns `[{ id: "stun", name: "Stunned" }]`, and the
+other Test Bandit token an empty list. `maneuver` is unit-tested only; none was set.

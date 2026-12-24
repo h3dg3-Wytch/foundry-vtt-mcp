@@ -102,11 +102,32 @@ function currentEncumbrance(system: any) {
 }
 
 /**
- * Compact summary of a GURPS actor: stats, pools, defenses and the name/level of every
- * list entry. Detail for one entry comes from `findGurpsEntries`.
+ * Active conditions and the current maneuver, which GURPS stores as ActiveEffects. The posture
+ * effect is left out because `posture` reports it. `id` is what toggle-token-condition takes;
+ * effects that are not a status (a temporary bonus, say) have only a name.
  */
-export function summarizeGurpsActor(actor: any) {
+function activeEffects(actor: any, localize: (key: string) => string) {
+  const conditions: { id?: string; name: string }[] = [];
+  let maneuver: string | undefined;
+  for (const effect of Array.from<any>(actor?.effects ?? [])) {
+    if (effect.disabled) continue;
+    const id = Array.from<string>(effect.statuses ?? [])[0];
+    const gurps = effect.flags?.gurps;
+    const name = localize(String(effect.name ?? id ?? ''));
+    if (id === 'maneuver') maneuver = name || gurps?.name;
+    else if (gurps?.effect?.type !== 'posture') conditions.push(id ? { id, name } : { name });
+  }
+  return { conditions, maneuver };
+}
+
+/**
+ * Compact summary of a GURPS actor: stats, pools, defenses, conditions and the name/level of
+ * every list entry. Detail for one entry comes from `findGurpsEntries`. `localize` translates
+ * effect names, which the system may store as i18n keys.
+ */
+export function summarizeGurpsActor(actor: any, localize: (key: string) => string = key => key) {
   const system = actor?.system ?? {};
+  const { conditions, maneuver } = activeEffects(actor, localize);
 
   const attributes: Record<string, number | undefined> = {};
   for (const key of ATTRIBUTE_KEYS) attributes[key] = toNumber(system.attributes?.[key]?.value);
@@ -141,6 +162,8 @@ export function summarizeGurpsActor(actor: any) {
     damage: compact({ thrust: system.thrust, swing: system.swing }),
     encumbrance: currentEncumbrance(system),
     posture: system.conditions?.posture,
+    maneuver,
+    conditions,
     hitLocations: flatten(system.hitlocations, 'hitlocations').map(({ entry }) =>
       compact({
         where: entry.where,

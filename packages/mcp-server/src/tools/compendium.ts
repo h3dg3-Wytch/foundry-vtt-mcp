@@ -17,6 +17,7 @@ import {
   type GenericFilters,
 } from '../utils/compendium-filters.js';
 import { readDerived } from '../systems/cosmere-rpg/constants.js';
+import { GurpsAttributes, GurpsDifficulties, GurpsItemTypes } from '../systems/gurps/filters.js';
 
 export interface CompendiumToolsOptions {
   foundryClient: FoundryClient;
@@ -72,7 +73,7 @@ export class CompendiumTools {
             filters: {
               type: 'object',
               description:
-                'LIMITED FUNCTIONALITY: Only works on Actor packs using name-based heuristics. challengeRating searches for keywords like "ancient" (CR 15+), "adult" (CR 10+), "captain" (CR 5+). creatureType searches for type keywords in names. Does NOT check actual system data. For accurate filtering, use list-creatures-by-criteria instead.',
+                'LIMITED FUNCTIONALITY: Only works on Actor packs using name-based heuristics. challengeRating searches for keywords like "ancient" (CR 15+), "adult" (CR 10+), "captain" (CR 5+). creatureType searches for type keywords in names. Does NOT check actual system data. For accurate filtering, use list-creatures-by-criteria instead. Exception: the GURPS filters (itemType, attribute, difficulty) work on Item packs and check the actual item data.',
               properties: {
                 challengeRating: {
                   oneOf: [
@@ -152,6 +153,24 @@ export class CompendiumTools {
                 hasSpells: {
                   type: 'boolean',
                   description: 'Filter for spellcasting creatures (Pathfinder 2e)',
+                },
+                // GURPS item filters
+                itemType: {
+                  type: 'string',
+                  enum: [...GurpsItemTypes],
+                  description:
+                    '[GURPS only] Item type. "feature" covers advantages, disadvantages, perks and quirks.',
+                },
+                attribute: {
+                  type: 'string',
+                  enum: [...GurpsAttributes],
+                  description: '[GURPS only] Controlling attribute of a skill or spell',
+                },
+                difficulty: {
+                  type: 'string',
+                  enum: [...GurpsDifficulties],
+                  description:
+                    '[GURPS only] Difficulty of a skill or spell (W = wildcard). Skills imported from GCS do not record it: they are still returned, without a difficulty in their details.',
                 },
               },
             },
@@ -471,7 +490,12 @@ export class CompendiumTools {
 
       if (compact) {
         // Compact response for UI performance
-        const compactStats = this.extractCompactStats(item);
+        const compactStats = {
+          ...this.extractCompactStats(item),
+          ...((await this.getGameSystem()) === 'gurps'
+            ? this.systemRegistry?.getAdapter('gurps')?.formatItemDetails?.(item)
+            : {}),
+        };
         return {
           ...baseResponse,
           stats: compactStats,
@@ -846,6 +870,9 @@ export class CompendiumTools {
       hasImage: !!item.img,
       summary: this.createItemSummary(item),
     };
+
+    // System facts the bridge read from the index (GURPS: attribute, difficulty, cost, …)
+    if (item.details) formatted.details = item.details;
 
     // Add key stats for actors/creatures to reduce need for detail calls.
     // `adversary` is Cosmere RPG's NPC equivalent.

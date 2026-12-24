@@ -333,6 +333,9 @@ export class QueryHandlers {
       alignment?: string;
       hasLegendaryActions?: boolean;
       spellcaster?: boolean;
+      itemType?: string;
+      attribute?: string;
+      difficulty?: string;
     };
   }): Promise<any> {
     try {

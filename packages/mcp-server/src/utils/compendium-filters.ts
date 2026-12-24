@@ -7,6 +7,7 @@
 
 import { z } from 'zod';
 import type { GameSystem } from './system-detection.js';
+import { GurpsFiltersSchema, describeGurpsFilters } from '../systems/gurps/filters.js';
 
 /**
  * D&D 5e creature types
@@ -149,6 +150,9 @@ export const GenericFiltersSchema = z.object({
   hasLegendaryActions: z.boolean().optional(), // D&D 5e specific
   spellcaster: z.boolean().optional(), // D&D 5e terminology
   hasSpells: z.boolean().optional(), // PF2e terminology
+
+  // GURPS item filters
+  ...GurpsFiltersSchema.shape,
 });
 
 export type GenericFilters = z.infer<typeof GenericFiltersSchema>;
@@ -161,6 +165,8 @@ export function getFilterSchema(system: GameSystem) {
     return DnD5eFiltersSchema;
   } else if (system === 'pf2e') {
     return PF2eFiltersSchema;
+  } else if (system === 'gurps') {
+    return GurpsFiltersSchema;
   }
   // For unknown systems, use generic schema (best effort)
   return GenericFiltersSchema;
@@ -267,6 +273,8 @@ export function describeFilters(filters: GenericFilters, system: GameSystem): st
       parts.push(`traits: ${filters.traits.join(', ')}`);
     }
     if (filters.hasSpells) parts.push('spellcaster');
+  } else if (system === 'gurps') {
+    return describeGurpsFilters(filters);
   }
 
   return parts.length > 0 ? parts.join(', ') : 'no filters';

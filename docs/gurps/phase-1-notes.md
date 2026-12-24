@@ -43,3 +43,27 @@ follow carried weight; that is a campaign choice for the GM.
 
 After the backend restarts, the bridge reconnects on its own within about a minute
 (heartbeat auto-reconnect); tools report "module not connected" until then.
+
+## Adapter (added 2026-12-24)
+
+`GurpsAdapter` (`packages/mcp-server/src/systems/gurps/`) makes the generic tools understand GURPS:
+
+- `manage-actors` `describe` returns actor types, item types, field paths and update rules.
+- `manage-world-items` `describe` returns the item types and their fields
+  (`packages/foundry-module/src/gurps/compendium-items.ts`).
+- `search-compendium` takes the filters `itemType`, `attribute` and `difficulty`, and GURPS results
+  carry `details` (attribute, difficulty, spell class, points, cost, weight). The bridge matches them
+  on the pack index, so no documents are loaded.
+- The generic `get-character` returns attributes, HP, FP, speed, Move, Dodge and posture, and points to
+  `gurps-get-character` for the rest. The two stay separate.
+
+Things to know:
+
+- **Skill difficulty is often missing.** The GCS importer stores a skill's `type` as `SKILL` and only
+  `DX-1` as its relative level. GCA skills (`DX/A`) and all spells (`IQ/H`) do record it. A difficulty
+  filter keeps skills with no recorded difficulty, without a `difficulty` in their `details`.
+- Techniques have no controlling attribute, so an `attribute` filter leaves them out.
+- **No creature index builder**, unlike the plan: GURPS has no Challenge Rating or level to index
+  creatures by, and the server-side builders of other systems are never called.
+- The system's own library import (`module/item-import.js`) only makes equipment packs.
+- This world has no compendium packs, so the filters are tested only against stubbed packs.

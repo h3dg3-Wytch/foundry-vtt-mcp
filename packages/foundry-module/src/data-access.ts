@@ -13,6 +13,13 @@ import {
   poolThresholdNotes,
   summarizeTargetedRoll,
 } from './gurps/play-actions.js';
+import {
+  GURPS_INDEX_FIELDS,
+  gurpsIndexDetails,
+  gurpsItemSchema,
+  matchesGurpsItemFilters,
+  type GurpsItemFilters,
+} from './gurps/compendium-items.js';
 
 // The same five characters foundry.utils.escapeHTML replaces in v14, kept local because
 // that helper isn't confirmed in v13, this module's minimum.
@@ -105,6 +112,8 @@ interface CompendiumSearchResult {
   summary?: string;
   hasImage?: boolean;
   description?: string;
+  /** System facts read from the pack index (GURPS items). */
+  details?: Record<string, unknown>;
 }
 
 // D&D 5e Enhanced Creature Index
@@ -2848,7 +2857,7 @@ export class FoundryDataAccess {
       alignment?: string;
       hasLegendaryActions?: boolean;
       spellcaster?: boolean;
-    }
+    } & GurpsItemFilters
   ): Promise<CompendiumSearchResult[]> {
     // Add defensive checks for query parameter
     if (!query || typeof query !== 'string' || query.trim().length < 2) {
@@ -2914,6 +2923,9 @@ export class FoundryDataAccess {
       }
     }
 
+    const isGurps = (game.system as any)?.id === 'gurps';
+    const indexFields = ['name', 'img', 'type', ...(isGurps ? GURPS_INDEX_FIELDS : [])];
+
     const results: CompendiumSearchResult[] = [];
     const cleanQuery = query.toLowerCase().trim();
     const searchTerms = cleanQuery
@@ -2939,7 +2951,7 @@ export class FoundryDataAccess {
         // and use the return value so we don't depend on pack.indexed state.
         let packIndex: any;
         try {
-          packIndex = await (pack as any).getIndex({ fields: ['name', 'img', 'type'] });
+          packIndex = await (pack as any).getIndex({ fields: indexFields });
         } catch {
           // Fallback: older Foundry API without fields option
           packIndex = await (pack as any).getIndex();
@@ -2979,6 +2991,8 @@ export class FoundryDataAccess {
             });
 
             if (nameMatch) {
+              if (isGurps && filters && !matchesGurpsItemFilters(typedEntry, filters)) continue;
+
               // For Actor packs with filters, use simple name/description matching
               if (
                 filters &&
@@ -3031,6 +3045,9 @@ export class FoundryDataAccess {
                 description: typedEntry.description || '',
                 hasImage: !!typedEntry.img,
                 summary: `${typedEntry.type} from ${pack.metadata.label}`,
+                ...(isGurps && pack.metadata.type === 'Item'
+                  ? { details: gurpsIndexDetails(typedEntry) }
+                  : {}),
               });
             }
           } catch (entryError) {
@@ -5564,6 +5581,10 @@ export class FoundryDataAccess {
    */
   getSystemSchema(): Record<string, any> {
     const systemId = (game as any).system?.id ?? 'unknown';
+
+    if (systemId === 'gurps') {
+      return gurpsItemSchema((game.settings as any).get('gurps', 'use-foundry-items') === true);
+    }
 
     if (systemId !== 'mgt2e') {
       return {

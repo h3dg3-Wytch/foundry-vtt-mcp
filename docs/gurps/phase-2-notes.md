@@ -85,3 +85,29 @@ users exist in this world), and a side-by-side with the system's own Apply Damag
 - Reeling and Tired are only set automatically when the world setting `gurps.automatic-onethird`
   is on (default off). With it off, the "reeling, half Move and Dodge" note is a reminder: Move and
   Dodge stay unchanged until the GM, or `toggle-token-condition` with `reeling`, sets the condition.
+
+## Second live check (2026-12-24)
+
+Covers most of "Not checked" above, by clicking in the GM client and comparing with the tools.
+
+| Check                                            | Result                                                               |
+| ------------------------------------------------ | -------------------------------------------------------------------- |
+| Click the link from `gurps-request-roll` (`Per`) | Pass: rolls Perception 9 for the selected token                      |
+| Roll cards: attribute, Dodge, damage             | Pass: same layout from a click and from the tool                     |
+| 5 cut to a Test Bandit's torso, dialog and tool  | Pass: both DR 2, 3 penetrating x 1.5 = 4 injury, shock 4, HP 10 to 6 |
+| Damage card, dialog and tool                     | Differed, see below                                                  |
+
+Damage card differences, both from `ApplyDamageDialog.resolveInjury`, now fixed:
+
+- With no `attacker`, the card's speaker was `ChatMessage.getSpeaker(game.user)`: whichever token the
+  GM had selected. It is now the GM. The damage dice card and `gurps-request-roll` had the same
+  problem and the same fix (`gurpsSpeaker`).
+- The dialog passes a copy of its results table for the "Show the math" section; the tool passed
+  none. It now renders the dialog's own template to a string and takes the table from that. If that
+  fails, the damage still applies and the card has no such section.
+
+Checked live with an Obeth token selected: 5 cut with no attacker says "Gamemaster", 1d cr with
+`attacker: Test Subject` says "Test Subject" on both the dice and damage cards, and both damage cards
+show the math. The `gurps-request-roll` speaker was not rechecked live.
+
+Still not checked: a player's view of private rolls and requests (no player user in this world).

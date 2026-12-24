@@ -7544,6 +7544,57 @@ export class FoundryDataAccess {
     }
   }
 
+  /**
+   * Speaker for GURPS messages: the given actor, else the GM. ChatMessage.getSpeaker() would
+   * fall back to whichever token the GM has selected, who may have nothing to do with it.
+   */
+  private gurpsSpeaker(actor?: any): any {
+    return actor
+      ? (ChatMessage as any).getSpeaker({ actor })
+      : { scene: null, actor: null, token: null, alias: game.user?.name ?? 'Gamemaster' };
+  }
+
+  /**
+   * Make a damage dialog's result card come from `speaker`. resolveInjury picks the speaker and
+   * creates the message synchronously once its template has rendered, so getSpeaker is replaced
+   * only during that callback.
+   */
+  private setGurpsDamageSpeaker(dialog: any, speaker: any): void {
+    const render = dialog._renderTemplate;
+    if (typeof render !== 'function') return;
+    dialog._renderTemplate = (...args: any[]) => ({
+      then: (onRendered: (html: string) => unknown, onError?: (error: unknown) => unknown) =>
+        render.apply(dialog, args).then((html: string) => {
+          const chat = ChatMessage as any;
+          const originalGetSpeaker = chat.getSpeaker;
+          chat.getSpeaker = () => speaker;
+          try {
+            return onRendered(html);
+          } finally {
+            chat.getSpeaker = originalGetSpeaker;
+          }
+        }, onError),
+    });
+  }
+
+  /**
+   * The results table for the damage card's "Show the math" section, taken from the system's own
+   * dialog template rendered to a string. Null (a card without that section) if it can't be read.
+   */
+  private async gurpsDamageMath(dialog: any): Promise<string | null> {
+    try {
+      const html = await (foundry as any).applications.handlebars.renderTemplate(
+        dialog.options.template,
+        await dialog.getData()
+      );
+      const page = new DOMParser().parseFromString(html, 'text/html');
+      return page.querySelector('.results-table')?.innerHTML ?? null;
+    } catch (error) {
+      console.warn(`[${MODULE_ID}] Could not render the GURPS damage results table:`, error);
+      return null;
+    }
+  }
+
   /** Collect chat messages created while `fn` runs, waiting briefly for late ones. */
   private async collectChatMessages(fn: () => Promise<unknown>, waitMs = 1500): Promise<any[]> {
     const messages: any[] = [];
@@ -7671,7 +7722,7 @@ export class FoundryDataAccess {
 
     const messageData: any = {
       content,
-      speaker: (ChatMessage as any).getSpeaker({ user: game.user }),
+      speaker: this.gurpsSpeaker(),
     };
     if (!data.isPublic) {
       const gmIds = users.filter(u => u.isGM).map(u => u.id);
@@ -7713,6 +7764,13 @@ export class FoundryDataAccess {
       return { success: false, error: 'This GURPS system version has no ApplyDamageDialog' };
     }
 
+    let attacker: any;
+    if (data.attacker) {
+      attacker = this.findActorByIdentifier(data.attacker);
+      if (!attacker) return { success: false, error: `Attacker not found: ${data.attacker}` };
+    }
+    const speaker = this.gurpsSpeaker(attacker);
+
     let amount = data.damage;
     let diceRoll: { formula: string; total: number } | undefined;
     if (data.dice) {
@@ -7721,7 +7779,7 @@ export class FoundryDataAccess {
       amount = Math.max(roll.total, data.damageType === 'cr' ? 0 : 1);
       diceRoll = { formula: roll.formula, total: roll.total };
       await roll.toMessage(
-        { flavor: `Damage ${data.dice} ${data.damageType} to ${actor.name}` },
+        { speaker, flavor: `Damage ${data.dice} ${data.damageType} to ${actor.name}` },
         { rollMode: data.private ? 'gmroll' : 'publicroll' }
       );
     }
@@ -7729,16 +7787,9 @@ export class FoundryDataAccess {
       return { success: false, error: 'Give damage (a number of points) or dice (e.g. "2d+1")' };
     }
 
-    let attackerId: string | undefined;
-    if (data.attacker) {
-      const attacker = this.findActorByIdentifier(data.attacker);
-      if (!attacker) return { success: false, error: `Attacker not found: ${data.attacker}` };
-      attackerId = attacker.id;
-    }
-
     const dialog = new gurps.ApplyDamageDialog(actor, [
       {
-        attacker: attackerId,
+        attacker: attacker?.id,
         damage: amount,
         damageType: data.damageType,
         armorDivisor: data.armorDivisor ?? 0,
@@ -7771,7 +7822,9 @@ export class FoundryDataAccess {
       detail: effect.detail,
     }));
 
-    await dialog.resolveInjury(false, injury, !data.private);
+    const math = await this.gurpsDamageMath(dialog);
+    this.setGurpsDamageSpeaker(dialog, speaker);
+    await dialog.resolveInjury(false, injury, !data.private, math);
 
     const after = resource.isDamageTracker ? before + injury : before - injury;
     const max = Number(resource.max);

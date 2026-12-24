@@ -207,3 +207,95 @@ describe('gurpsRequestRoll', () => {
     expect(create).not.toHaveBeenCalled();
   });
 });
+
+describe('gurpsApplyDamage', () => {
+  /** Creates its card the way the GURPS dialog does: after a render it does not await. */
+  function stubDamageDialog(create: any) {
+    class ApplyDamageDialog {
+      options = { template: 'dialog.hbs' };
+      _calculator = {
+        resource: [{ value: 10, max: 10 }, 'system.HP'],
+        resourceType: 'HP',
+        pointsToApply: 4,
+        effects: [],
+      };
+      constructor(
+        public actor: any,
+        public damageData: any[]
+      ) {}
+      getData() {
+        return {};
+      }
+      async _renderTemplate() {
+        return 'card';
+      }
+      async resolveInjury(_keepOpen: boolean, _injury: number, _public: boolean, math: any) {
+        void this._renderTemplate().then(content => {
+          const chat = (globalThis as any).ChatMessage;
+          create({ speaker: chat.getSpeaker(), content, math });
+        });
+      }
+    }
+    vi.stubGlobal('GURPS', { ApplyDamageDialog });
+  }
+
+  function setupDamage() {
+    const foundryStub = setupFoundry();
+    // The GM has an unrelated token selected.
+    const getSpeaker = vi.fn((options?: any) => ({
+      alias: options?.actor?.name ?? 'Selected Token',
+    }));
+    vi.stubGlobal('ChatMessage', { create: foundryStub.create, getSpeaker });
+    vi.stubGlobal('foundry', {
+      applications: { handlebars: { renderTemplate: vi.fn(async () => '<html>') } },
+    });
+    vi.stubGlobal(
+      'DOMParser',
+      class {
+        parseFromString() {
+          return { querySelector: () => ({ innerHTML: '<b>math</b>' }) };
+        }
+      }
+    );
+    stubDamageDialog(foundryStub.create);
+    return { ...foundryStub, getSpeaker };
+  }
+
+  const hit = { target: 'Obeth Herinckx', damage: 5, damageType: 'cut' };
+  const flush = () => new Promise(resolve => setTimeout(resolve, 0));
+
+  it('names the GM, not the selected token, when no attacker is given', async () => {
+    const { dataAccess, create, getSpeaker } = setupDamage();
+
+    const result = await dataAccess.gurpsApplyDamage(hit);
+    await flush();
+
+    expect(result).toMatchObject({ success: true, injury: 4, before: 10, after: 6 });
+    expect(create).toHaveBeenCalledTimes(1);
+    expect(create.mock.calls[0][0].speaker).toMatchObject({ alias: 'Gamemaster', token: null });
+    expect((globalThis as any).ChatMessage.getSpeaker).toBe(getSpeaker);
+  });
+
+  it('names the attacker when one is given', async () => {
+    const { dataAccess, create } = setupDamage();
+
+    await dataAccess.gurpsApplyDamage({ ...hit, attacker: 'Obeth Herinckx' });
+    await flush();
+
+    expect(create.mock.calls[0][0].speaker.alias).toBe('Obeth Herinckx');
+  });
+
+  it('passes the results table on, and still applies damage without it', async () => {
+    const { dataAccess, create } = setupDamage();
+    await dataAccess.gurpsApplyDamage(hit);
+    await flush();
+    expect(create.mock.calls[0][0].math).toBe('<b>math</b>');
+
+    vi.stubGlobal('foundry', {});
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const result = await dataAccess.gurpsApplyDamage(hit);
+    await flush();
+    expect(result.success).toBe(true);
+    expect(create.mock.calls[1][0].math).toBeNull();
+  });
+});

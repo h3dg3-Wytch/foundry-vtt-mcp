@@ -41,8 +41,9 @@ follow carried weight; that is a campaign choice for the GM.
 
 ## Dev loop note
 
-After the backend restarts, the bridge reconnects on its own within about a minute
-(heartbeat auto-reconnect); tools report "module not connected" until then.
+After the backend restarts, the bridge often reconnects on its own within about a minute
+(heartbeat auto-reconnect); tools report "module not connected" until then. On 2026-12-24 it was
+still offline after more than two minutes, and a Foundry refresh fixed it.
 
 ## Adapter (added 2026-12-24)
 
@@ -92,4 +93,6 @@ Conditions on an unlinked token live on that token: read it by token id, since t
 the base actor.
 
 Live check: a Test Bandit token with Stunned on returns `[{ id: "stun", name: "Stunned" }]`, and the
-other Test Bandit token an empty list. `maneuver` is unit-tested only; none was set.
+other Test Bandit token an empty list. An Obeth token in combat
+returns `maneuver: "All-out Attack (Determined)"`. GURPS sets maneuvers only on tokens in the active
+combat.

@@ -121,6 +121,18 @@ export class QueryHandlers {
       this,
       'gurpsAdjustPools'
     );
+    CONFIG.queries[`${modulePrefix}.gurpsUpdateActor`] = this.handleGurpsPlayAction.bind(
+      this,
+      'gurpsUpdateActor'
+    );
+    CONFIG.queries[`${modulePrefix}.gurpsAddEntries`] = this.handleGurpsPlayAction.bind(
+      this,
+      'gurpsAddEntries'
+    );
+    CONFIG.queries[`${modulePrefix}.gurpsRemoveEntries`] = this.handleGurpsPlayAction.bind(
+      this,
+      'gurpsRemoveEntries'
+    );
 
     // Token manipulation queries
     CONFIG.queries[`${modulePrefix}.moveToken`] = this.handleMoveToken.bind(this);
@@ -982,11 +994,19 @@ export class QueryHandlers {
   }
 
   /**
-   * GURPS play actions (roll, request a roll, apply damage, adjust pools). GM-only; the data
+   * GURPS play actions (roll, request a roll, apply damage, adjust pools) and edits (update an
+   * actor, add or remove entries). GM-only; the data
    * layer also checks the bridge's write setting. Argument checks happen in the MCP server.
    */
   async handleGurpsPlayAction(
-    method: 'gurpsRoll' | 'gurpsRequestRoll' | 'gurpsApplyDamage' | 'gurpsAdjustPools',
+    method:
+      | 'gurpsRoll'
+      | 'gurpsRequestRoll'
+      | 'gurpsApplyDamage'
+      | 'gurpsAdjustPools'
+      | 'gurpsUpdateActor'
+      | 'gurpsAddEntries'
+      | 'gurpsRemoveEntries',
     data: any
   ): Promise<any> {
     try {
@@ -994,7 +1014,10 @@ export class QueryHandlers {
       if (!gmCheck.allowed) {
         return { error: 'Access denied', success: false };
       }
-      return await this.dataAccess[method](data ?? {});
+      return await (this.dataAccess[method] as (data: any) => Promise<any>).call(
+        this.dataAccess,
+        data ?? {}
+      );
     } catch (error) {
       return {
         success: false,

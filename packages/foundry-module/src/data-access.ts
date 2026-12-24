@@ -20,6 +20,15 @@ import {
   matchesGurpsItemFilters,
   type GurpsItemFilters,
 } from './gurps/compendium-items.js';
+import {
+  addGurpsEntries,
+  GurpsEditError,
+  removeGurpsEntries,
+  updateGurpsActor,
+  type GurpsActorUpdate,
+  type GurpsEditContext,
+  type GurpsNewEntry,
+} from './gurps/edit-actor.js';
 
 // The same five characters foundry.utils.escapeHTML replaces in v14, kept local because
 // that helper isn't confirmed in v13, this module's minimum.
@@ -7928,6 +7937,62 @@ export class FoundryDataAccess {
       max,
       min: Number(tracker.min ?? 0),
     };
+  }
+
+  /** Shared frame of the GURPS edit tools: guards, then the edit, with refusals as results. */
+  private async editGurpsActor(
+    tool: string,
+    data: { actor: string },
+    edit: (actor: any, context: GurpsEditContext) => Promise<Record<string, unknown>>
+  ): Promise<any> {
+    const { actor, error } = this.resolveGurpsActor(data.actor, tool);
+    if (error) return { success: false, error };
+    this.checkGurpsWrite(tool, data);
+
+    const context: GurpsEditContext = {
+      setting: key => {
+        try {
+          return (game.settings as any).get('gurps', key);
+        } catch {
+          return undefined; // not registered in this system version
+        }
+      },
+      fromUuid: uuid => (globalThis as any).fromUuid(uuid),
+      randomId: () => (foundry.utils as any).randomID(13),
+    };
+    try {
+      const result = await edit(actor, context);
+      return { success: true, actor: { id: actor.id, name: actor.name }, ...result };
+    } catch (err) {
+      if (err instanceof GurpsEditError) return { success: false, error: err.message };
+      throw err;
+    }
+  }
+
+  /** GURPS: change attributes, trackers, notes or the portrait. */
+  async gurpsUpdateActor(data: { actor: string } & GurpsActorUpdate): Promise<any> {
+    return this.editGurpsActor('gurps-update-actor', data, (actor, context) =>
+      updateGurpsActor(actor, data, context)
+    );
+  }
+
+  /** GURPS: add traits, skills, spells, attacks or equipment, from fields or an item. */
+  async gurpsAddEntries(data: { actor: string; entries: GurpsNewEntry[] }): Promise<any> {
+    return this.editGurpsActor('gurps-add-entries', data, (actor, context) =>
+      addGurpsEntries(actor, data.entries, context)
+    );
+  }
+
+  /** GURPS: remove list entries by id or full name. */
+  async gurpsRemoveEntries(data: {
+    actor: string;
+    entries: string[];
+    category?: GurpsEntryCategory;
+    includeContents?: boolean;
+  }): Promise<any> {
+    return this.editGurpsActor('gurps-remove-entries', data, (actor, context) =>
+      removeGurpsEntries(actor, data, context)
+    );
   }
 
   /**

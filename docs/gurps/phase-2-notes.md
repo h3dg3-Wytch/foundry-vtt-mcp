@@ -108,6 +108,8 @@ Damage card differences, both from `ApplyDamageDialog.resolveInjury`, now fixed:
 
 Checked live with an Obeth token selected: 5 cut with no attacker says "Gamemaster", 1d cr with
 `attacker: Test Subject` says "Test Subject" on both the dice and damage cards, and both damage cards
-show the math. The `gurps-request-roll` speaker was not rechecked live.
+show the math. A private `gurps-request-roll` also
+comes from "Gamemaster".
 
-Still not checked: a player's view of private rolls and requests (no player user in this world).
+Not checked, by choice: a player's view of private rolls and requests. This is a solo setup with
+only a GM user.

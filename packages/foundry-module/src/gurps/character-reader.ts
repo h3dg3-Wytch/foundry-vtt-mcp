@@ -34,20 +34,20 @@ export type GurpsEntryCategory = keyof typeof GURPS_ENTRY_CATEGORIES;
 
 const ATTRIBUTE_KEYS = ['ST', 'DX', 'IQ', 'HT', 'WILL', 'PER'] as const;
 
-function toNumber(value: unknown): number | undefined {
+export function toNumber(value: unknown): number | undefined {
   if (value === null || value === undefined || value === '') return undefined;
   const n = Number(value);
   return Number.isFinite(n) ? n : undefined;
 }
 
 /** Round away float noise from summed or derived weights (0.09999999999999999 → 0.1). */
-function toWeight(value: unknown): number | undefined {
+export function toWeight(value: unknown): number | undefined {
   const n = toNumber(value);
   return n === undefined ? undefined : Math.round(n * 1000) / 1000;
 }
 
 /** Drop keys whose value is undefined or an empty string, to keep tool output small. */
-function compact<T extends Record<string, any>>(obj: T): Partial<T> {
+export function compact<T extends Record<string, any>>(obj: T): Partial<T> {
   const out: Record<string, any> = {};
   for (const [key, value] of Object.entries(obj)) {
     if (value !== undefined && value !== '') out[key] = value;
@@ -55,11 +55,14 @@ function compact<T extends Record<string, any>>(obj: T): Partial<T> {
   return out as Partial<T>;
 }
 
-function getPath(root: any, path: string): any {
+export function getPath(root: any, path: string): any {
   return path.split('.').reduce((node, key) => (node == null ? undefined : node[key]), root);
 }
 
-/** Flatten a keyed list depth-first, in key order, following `contains`. */
+/**
+ * Flatten a keyed list depth-first, in key order, following `contains` and `collapsed` (where
+ * the system moves a container's contents when it is folded up on the sheet).
+ */
 function flatten(list: Keyed, basePath: string, container?: string): FlatEntry[] {
   if (!list || typeof list !== 'object') return [];
   const out: FlatEntry[] = [];
@@ -69,6 +72,7 @@ function flatten(list: Keyed, basePath: string, container?: string): FlatEntry[]
     const path = `${basePath}.${key}`;
     out.push(container ? { path, container, entry } : { path, entry });
     out.push(...flatten(entry.contains, `${path}.contains`, entry.name));
+    out.push(...flatten(entry.collapsed, `${path}.collapsed`, entry.name));
   }
   return out;
 }
@@ -237,6 +241,17 @@ export interface GurpsEntryMatch {
   entry: any;
 }
 
+/** Every list entry, nested ones included, optionally from one category only. */
+export function allGurpsEntries(actor: any, category?: GurpsEntryCategory): GurpsEntryMatch[] {
+  const system = actor?.system ?? {};
+  const categories = category
+    ? [category]
+    : (Object.keys(GURPS_ENTRY_CATEGORIES) as GurpsEntryCategory[]);
+  return categories.flatMap(cat =>
+    flattenCategory(system, cat).map(flat => ({ category: cat, ...flat }))
+  );
+}
+
 /**
  * Find list entries by name (case-insensitive) or by dotted path / uuid.
  * Exact name matches win over partial ones; one name often matches several entries
@@ -248,13 +263,7 @@ export function findGurpsEntries(
   category?: GurpsEntryCategory,
   limit = 10
 ): GurpsEntryMatch[] {
-  const system = actor?.system ?? {};
-  const categories = category
-    ? [category]
-    : (Object.keys(GURPS_ENTRY_CATEGORIES) as GurpsEntryCategory[]);
-  const all: GurpsEntryMatch[] = categories.flatMap(cat =>
-    flattenCategory(system, cat).map(flat => ({ category: cat, ...flat }))
-  );
+  const all = allGurpsEntries(actor, category);
 
   const needle = query.trim().toLowerCase();
   const byId = all.filter(m => m.path === query.trim() || (m.entry.uuid && m.entry.uuid === query));

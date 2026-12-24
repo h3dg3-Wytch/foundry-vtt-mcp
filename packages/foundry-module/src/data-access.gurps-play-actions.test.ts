@@ -62,6 +62,12 @@ describe('GURPS play actions: system and permission checks', () => {
       dataAccess.gurpsRequestRoll({ formula: 'Per', isPublic: true }),
       dataAccess.gurpsApplyDamage({ target: 'Obeth Herinckx', damage: 3, damageType: 'cr' }),
       dataAccess.gurpsAdjustPools({ actor: 'Obeth Herinckx', pool: 'HP', change: -1 }),
+      dataAccess.gurpsUpdateActor({ actor: 'Obeth Herinckx', attributes: { ST: 11 } }),
+      dataAccess.gurpsAddEntries({
+        actor: 'Obeth Herinckx',
+        entries: [{ category: 'traits', name: 'Luck' }],
+      }),
+      dataAccess.gurpsRemoveEntries({ actor: 'Obeth Herinckx', entries: ['Luck'] }),
     ]);
 
     for (const result of results) {
@@ -75,6 +81,9 @@ describe('GURPS play actions: system and permission checks', () => {
 
     await expect(
       dataAccess.gurpsAdjustPools({ actor: 'Obeth Herinckx', pool: 'HP', change: -1 })
+    ).rejects.toThrow(/disabled in module settings/);
+    await expect(
+      dataAccess.gurpsUpdateActor({ actor: 'Obeth Herinckx', attributes: { ST: 11 } })
     ).rejects.toThrow(/disabled in module settings/);
     expect(actor.update).not.toHaveBeenCalled();
   });

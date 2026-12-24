@@ -72,7 +72,7 @@ export class GurpsAdapter implements SystemAdapter {
       version: '1.0.0',
       description:
         'GURPS 4e Game Aid: attributes, HP/FP, defenses and item filters. ' +
-        'Use the gurps-* tools for full characters, rolls, damage and pools.',
+        'Use the gurps-* tools for full characters, rolls, damage, pools and edits.',
       supportedFeatures: {
         creatureIndex: false, // GURPS has no Challenge Rating or level to index creatures by
         characterStats: true,
@@ -197,7 +197,8 @@ export class GurpsAdapter implements SystemAdapter {
       '=== GURPS (gurps system) Actor Schema Reference ===',
       '',
       'PREFER THE gurps-* TOOLS: gurps-get-character and gurps-get-entry to read, gurps-roll,',
-      '  gurps-apply-damage and gurps-adjust-pools (HP, FP, trackers) to act.',
+      '  gurps-apply-damage and gurps-adjust-pools (HP, FP, trackers) to act, gurps-update-actor,',
+      '  gurps-add-entries and gurps-remove-entries to edit.',
       '',
       'ACTOR TYPES: character, enemy (the NPC type). Same data layout for both.',
       '',

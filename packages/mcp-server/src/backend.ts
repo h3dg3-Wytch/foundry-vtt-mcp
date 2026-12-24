@@ -38,6 +38,7 @@ import { WFRP4eUpdateActorTools } from './tools/wfrp4e/update-actor.js';
 import { WFRP4eAddItemsTools } from './tools/wfrp4e/add-items.js';
 import { GurpsCharacterTools } from './tools/gurps/get-character.js';
 import { GurpsPlayActionTools } from './tools/gurps/play-actions.js';
+import { GurpsEditTools } from './tools/gurps/edit-actor.js';
 
 import { MapGenerationTools } from './tools/map-generation.js';
 
@@ -1231,6 +1232,7 @@ async function startBackend(): Promise<void> {
   const wfrp4eAddItemsTools = new WFRP4eAddItemsTools({ foundryClient, logger });
   const gurpsCharacterTools = new GurpsCharacterTools({ foundryClient, logger });
   const gurpsPlayActionTools = new GurpsPlayActionTools({ foundryClient, logger });
+  const gurpsEditTools = new GurpsEditTools({ foundryClient, logger });
 
   // Initialize mapgen-style backend components for map generation
   let mapGenerationJobQueue: any = null;
@@ -1464,6 +1466,8 @@ async function startBackend(): Promise<void> {
 
     ...gurpsPlayActionTools.getToolDefinitions(),
 
+    ...gurpsEditTools.getToolDefinitions(),
+
     ...tokenManipulationTools.getToolDefinitions(),
 
     ...mapGenerationTools.getToolDefinitions(),
@@ -1649,6 +1653,21 @@ async function startBackend(): Promise<void> {
 
                 case 'gurps-adjust-pools':
                   result = await gurpsPlayActionTools.handleAdjustPools(args);
+
+                  break;
+
+                case 'gurps-update-actor':
+                  result = await gurpsEditTools.handleUpdateActor(args);
+
+                  break;
+
+                case 'gurps-add-entries':
+                  result = await gurpsEditTools.handleAddEntries(args);
+
+                  break;
+
+                case 'gurps-remove-entries':
+                  result = await gurpsEditTools.handleRemoveEntries(args);
 
                   break;
 

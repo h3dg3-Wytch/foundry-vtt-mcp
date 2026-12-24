@@ -53,7 +53,7 @@ export class PermissionManager {
       name: 'GURPS Play Actions',
       level: PERMISSION_LEVELS.MEDIUM_RISK,
       description:
-        'Roll, request rolls, apply damage and adjust HP, FP and trackers on GURPS actors',
+        'Roll, request rolls, apply damage, adjust pools and edit attributes, trackers and entries on GURPS actors',
       settingKey: 'allowWriteOperations',
       requiresGM: true,
     },

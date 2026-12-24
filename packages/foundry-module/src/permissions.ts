@@ -49,6 +49,14 @@ export class PermissionManager {
       settingKey: 'allowWriteOperations',
       requiresGM: false,
     },
+    gurpsPlayActions: {
+      name: 'GURPS Play Actions',
+      level: PERMISSION_LEVELS.MEDIUM_RISK,
+      description:
+        'Roll, request rolls, apply damage and adjust HP, FP and trackers on GURPS actors',
+      settingKey: 'allowWriteOperations',
+      requiresGM: true,
+    },
     bulkOperations: {
       name: 'Bulk Operations',
       level: PERMISSION_LEVELS.MEDIUM_RISK,

@@ -105,6 +105,22 @@ export class QueryHandlers {
     // GURPS read-only character queries
     CONFIG.queries[`${modulePrefix}.gurpsGetCharacter`] = this.handleGurpsGetCharacter.bind(this);
     CONFIG.queries[`${modulePrefix}.gurpsGetEntry`] = this.handleGurpsGetEntry.bind(this);
+    CONFIG.queries[`${modulePrefix}.gurpsRoll`] = this.handleGurpsPlayAction.bind(
+      this,
+      'gurpsRoll'
+    );
+    CONFIG.queries[`${modulePrefix}.gurpsRequestRoll`] = this.handleGurpsPlayAction.bind(
+      this,
+      'gurpsRequestRoll'
+    );
+    CONFIG.queries[`${modulePrefix}.gurpsApplyDamage`] = this.handleGurpsPlayAction.bind(
+      this,
+      'gurpsApplyDamage'
+    );
+    CONFIG.queries[`${modulePrefix}.gurpsAdjustPools`] = this.handleGurpsPlayAction.bind(
+      this,
+      'gurpsAdjustPools'
+    );
 
     // Token manipulation queries
     CONFIG.queries[`${modulePrefix}.moveToken`] = this.handleMoveToken.bind(this);
@@ -959,6 +975,28 @@ export class QueryHandlers {
       throw new Error(
         `Failed to read GURPS entry: ${error instanceof Error ? error.message : 'Unknown error'}`
       );
+    }
+  }
+
+  /**
+   * GURPS play actions (roll, request a roll, apply damage, adjust pools). GM-only; the data
+   * layer also checks the bridge's write setting. Argument checks happen in the MCP server.
+   */
+  async handleGurpsPlayAction(
+    method: 'gurpsRoll' | 'gurpsRequestRoll' | 'gurpsApplyDamage' | 'gurpsAdjustPools',
+    data: any
+  ): Promise<any> {
+    try {
+      const gmCheck = this.validateGMAccess();
+      if (!gmCheck.allowed) {
+        return { error: 'Access denied', success: false };
+      }
+      return await this.dataAccess[method](data ?? {});
+    } catch (error) {
+      return {
+        success: false,
+        error: error instanceof Error ? error.message : 'Unknown error',
+      };
     }
   }
 

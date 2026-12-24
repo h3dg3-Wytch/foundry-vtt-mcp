@@ -6,6 +6,13 @@ import {
   summarizeGurpsActor,
   type GurpsEntryCategory,
 } from './gurps/character-reader.js';
+import {
+  checkTrackerValue,
+  gurpsDiceToFoundry,
+  normalizeOtf,
+  poolThresholdNotes,
+  summarizeTargetedRoll,
+} from './gurps/play-actions.js';
 
 // The same five characters foundry.utils.escapeHTML replaces in v14, kept local because
 // that helper isn't confirmed in v13, this module's minimum.
@@ -7486,6 +7493,366 @@ export class FoundryDataAccess {
     return { success: true, actor: { id: actor.id, name: actor.name }, matches };
   }
 
+  /** Throw unless the bridge's write setting allows GURPS play actions. */
+  private checkGurpsWrite(tool: string, data: any): void {
+    const permissionCheck = permissionManager.checkWritePermission('gurpsPlayActions');
+    if (!permissionCheck.allowed) {
+      throw new Error(`${ERROR_MESSAGES.ACCESS_DENIED}: ${permissionCheck.reason}`);
+    }
+    permissionManager.auditPermissionCheck(tool, permissionCheck, data);
+  }
+
+  /**
+   * Run `fn` with the GURPS roll confirmation dialog switched off, without changing the
+   * stored client setting: Claude's rolls go straight to chat; the GM's own clicks don't.
+   */
+  private async withoutGurpsRollDialog<T>(fn: () => Promise<T>): Promise<T> {
+    const settings = game.settings as any;
+    const originalGet = settings.get;
+    settings.get = function (namespace: string, key: string, ...rest: any[]) {
+      if (namespace === 'gurps' && key === 'show-confirmation-roll-dialog') return false;
+      return originalGet.call(this, namespace, key, ...rest);
+    };
+    try {
+      return await fn();
+    } finally {
+      settings.get = originalGet;
+    }
+  }
+
+  /** Collect chat messages created while `fn` runs, waiting briefly for late ones. */
+  private async collectChatMessages(fn: () => Promise<unknown>, waitMs = 1500): Promise<any[]> {
+    const messages: any[] = [];
+    const hookId = Hooks.on('createChatMessage', (message: any) => {
+      messages.push(message);
+    });
+    try {
+      await fn();
+      // The GURPS roll code creates its chat card without awaiting it.
+      const deadline = Date.now() + waitMs;
+      while (messages.length === 0 && Date.now() < deadline) {
+        await new Promise(resolve => setTimeout(resolve, 100));
+      }
+      await new Promise(resolve => setTimeout(resolve, 100));
+    } finally {
+      (Hooks as any).off('createChatMessage', hookId);
+    }
+    return messages;
+  }
+
+  /**
+   * GURPS: roll an On-the-Fly formula ([S:Broadsword], [Dodge], [HT-2], [3d6], damage) for an
+   * actor through the system's own roll code, so the chat card matches a sheet click. The GM's
+   * modifier bucket applies, as it does for a click.
+   */
+  async gurpsRoll(data: {
+    actor: string;
+    formula: string;
+    modifier?: number;
+    modifierReason?: string;
+    private?: boolean;
+  }): Promise<any> {
+    const { actor, error } = this.resolveGurpsActor(data.actor, 'gurps-roll');
+    if (error) return { success: false, error };
+    this.checkGurpsWrite('gurps-roll', data);
+
+    const gurps = (globalThis as any).GURPS;
+    const otf = normalizeOtf(data.formula);
+    if (!otf || !gurps?.parselink(otf)?.action) {
+      return { success: false, error: `"${data.formula}" is not a GURPS On-the-Fly roll formula` };
+    }
+
+    if (data.modifier) {
+      const mod = `${data.modifier > 0 ? '+' : ''}${data.modifier}`;
+      gurps.ModifierBucket.addModifier(mod, data.modifierReason || 'from Claude');
+    }
+
+    const previous = gurps.lastTargetedRolls?.[actor.id];
+    let answer = false;
+    const messages = await this.withoutGurpsRollDialog(() =>
+      this.collectChatMessages(async () => {
+        answer = await gurps.executeOTF(`[${otf}]`, !!data.private, null, actor);
+      })
+    );
+
+    const latest = gurps.lastTargetedRolls?.[actor.id];
+    const targeted = latest && latest !== previous ? summarizeTargetedRoll(latest) : undefined;
+    const rolls = messages.flatMap(message =>
+      (message.rolls ?? []).map((roll: any) => ({ formula: roll.formula, total: roll.total }))
+    );
+
+    if (!targeted && messages.length === 0) {
+      return {
+        success: false,
+        error:
+          `Nothing was rolled for "${otf}" on ${actor.name}. The skill, spell or attack may ` +
+          'not exist on this actor; check the name with gurps-get-entry.',
+      };
+    }
+
+    return {
+      success: true,
+      actor: { id: actor.id, name: actor.name },
+      formula: otf,
+      private: !!data.private,
+      ...(targeted ? { result: targeted } : { succeeded: answer }),
+      rolls,
+    };
+  }
+
+  /**
+   * GURPS: post a clickable roll formula to chat for players. The GURPS system turns the
+   * bracketed formula into a link; the clicking player rolls it for their own character.
+   */
+  async gurpsRequestRoll(data: {
+    formula: string;
+    label?: string;
+    players?: string[];
+    isPublic: boolean;
+  }): Promise<any> {
+    this.validateFoundryState();
+    const systemId = (game.system as any).id;
+    if (systemId !== 'gurps') {
+      return {
+        success: false,
+        error: `gurps-request-roll requires the GURPS system (current: "${systemId}")`,
+      };
+    }
+    this.checkGurpsWrite('gurps-request-roll', data);
+
+    const gurps = (globalThis as any).GURPS;
+    const otf = normalizeOtf(data.formula);
+    if (!otf || !gurps?.parselink(otf)?.action) {
+      return { success: false, error: `"${data.formula}" is not a GURPS On-the-Fly roll formula` };
+    }
+
+    const users = Array.from((game.users as any) ?? []) as any[];
+    const recipients: any[] = [];
+    for (const name of data.players ?? []) {
+      const user =
+        users.find(u => u.id === name) ??
+        users.find(u => u.name?.toLowerCase() === name.toLowerCase());
+      if (!user) return { success: false, error: `No user named "${name}"` };
+      recipients.push(user);
+    }
+    if (!data.isPublic && recipients.length === 0) {
+      return { success: false, error: 'A private roll request needs at least one player' };
+    }
+
+    // Brackets in the label would be read as more roll formulas.
+    const label = (data.label ?? '').replace(/[[\]]/g, '').trim();
+    const escape = (text: string) =>
+      text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    const content = `${label ? `<p>${escape(label)}</p>` : ''}<p>[${otf}]</p>`;
+
+    const messageData: any = {
+      content,
+      speaker: (ChatMessage as any).getSpeaker({ user: game.user }),
+    };
+    if (!data.isPublic) {
+      const gmIds = users.filter(u => u.isGM).map(u => u.id);
+      messageData.whisper = [...new Set([...recipients.map(u => u.id), ...gmIds])];
+    }
+    const message = await (ChatMessage as any).create(messageData);
+
+    return {
+      success: true,
+      messageId: message?.id,
+      formula: otf,
+      isPublic: data.isPublic,
+      sentTo: data.isPublic ? 'everyone' : recipients.map(u => u.name),
+    };
+  }
+
+  /**
+   * GURPS: apply damage to an actor or token through the system's own damage calculator
+   * (DR, armor divisor, wounding modifiers, hit location), headlessly: the Apply Damage
+   * dialog is built but never shown, and its resolve step applies the injury and posts the
+   * system's chat card.
+   */
+  async gurpsApplyDamage(data: {
+    target: string;
+    damage?: number;
+    dice?: string;
+    damageType: string;
+    hitLocation?: string;
+    armorDivisor?: number;
+    attacker?: string;
+    private?: boolean;
+  }): Promise<any> {
+    const { actor, error } = this.resolveGurpsActor(data.target, 'gurps-apply-damage');
+    if (error) return { success: false, error };
+    this.checkGurpsWrite('gurps-apply-damage', data);
+
+    const gurps = (globalThis as any).GURPS;
+    if (!gurps?.ApplyDamageDialog) {
+      return { success: false, error: 'This GURPS system version has no ApplyDamageDialog' };
+    }
+
+    let amount = data.damage;
+    let diceRoll: { formula: string; total: number } | undefined;
+    if (data.dice) {
+      const roll = await new (Roll as any)(gurpsDiceToFoundry(data.dice)).evaluate();
+      // B378: a damage roll does at least 1 point, or 0 for crushing.
+      amount = Math.max(roll.total, data.damageType === 'cr' ? 0 : 1);
+      diceRoll = { formula: roll.formula, total: roll.total };
+      await roll.toMessage(
+        { flavor: `Damage ${data.dice} ${data.damageType} to ${actor.name}` },
+        { rollMode: data.private ? 'gmroll' : 'publicroll' }
+      );
+    }
+    if (amount === undefined || !Number.isFinite(amount) || amount < 0) {
+      return { success: false, error: 'Give damage (a number of points) or dice (e.g. "2d+1")' };
+    }
+
+    let attackerId: string | undefined;
+    if (data.attacker) {
+      const attacker = this.findActorByIdentifier(data.attacker);
+      if (!attacker) return { success: false, error: `Attacker not found: ${data.attacker}` };
+      attackerId = attacker.id;
+    }
+
+    const dialog = new gurps.ApplyDamageDialog(actor, [
+      {
+        attacker: attackerId,
+        damage: amount,
+        damageType: data.damageType,
+        armorDivisor: data.armorDivisor ?? 0,
+        hitlocation: data.hitLocation,
+      },
+    ]);
+    const calc = dialog._calculator;
+    const [resource] = calc.resource ?? [];
+    if (!resource) {
+      return {
+        success: false,
+        error: `${actor.name} has no resource for damage type "${data.damageType}"`,
+      };
+    }
+
+    const safe = (read: () => any) => {
+      try {
+        return read();
+      } catch {
+        return undefined;
+      }
+    };
+    const pool = calc.resourceType as string;
+    const before = Number(resource.value);
+    const injury = Number(calc.pointsToApply);
+    const effects = (safe(() => calc.effects) ?? []).map((effect: any) => ({
+      type: effect.type,
+      amount: effect.amount,
+      modifier: effect.modifier,
+      detail: effect.detail,
+    }));
+
+    await dialog.resolveInjury(false, injury, !data.private);
+
+    const after = resource.isDamageTracker ? before + injury : before - injury;
+    const max = Number(resource.max);
+    return {
+      success: true,
+      target: { id: actor.id, name: actor.name },
+      damage: amount,
+      ...(diceRoll ? { diceRoll } : {}),
+      damageType: data.damageType,
+      hitLocation: safe(() => calc.hitLocation),
+      effectiveDR: safe(() => calc.effectiveDR),
+      penetratingDamage: safe(() => calc.penetratingDamage),
+      woundingModifier: safe(() => calc.totalWoundingModifier),
+      injury,
+      pool,
+      before,
+      after,
+      max,
+      effects,
+      notes: pool === 'HP' || pool === 'FP' ? poolThresholdNotes(pool, before, after, max) : [],
+    };
+  }
+
+  /**
+   * GURPS: change HP, FP or a resource tracker (by name or alias). HP and FP may go negative,
+   * as in play; a tracker refuses to go below its minimum. A tracker's max can be set too.
+   */
+  async gurpsAdjustPools(data: {
+    actor: string;
+    pool: string;
+    change?: number;
+    set?: number;
+    max?: number;
+  }): Promise<any> {
+    const { actor, error } = this.resolveGurpsActor(data.actor, 'gurps-adjust-pools');
+    if (error) return { success: false, error };
+    this.checkGurpsWrite('gurps-adjust-pools', data);
+
+    const system = actor.system;
+    const poolName = data.pool.trim();
+    const upper = poolName.toUpperCase();
+
+    if (upper === 'HP' || upper === 'FP') {
+      if (data.max !== undefined) {
+        return {
+          success: false,
+          error: `${upper} max comes from the character's build; change it in GCS and re-import`,
+        };
+      }
+      const before = Number(system[upper].value);
+      const max = Number(system[upper].max);
+      const after = data.set ?? before + (data.change ?? 0);
+      // Flat key: the system's update hook looks for "system.HP.value" to toggle Reeling/Tired.
+      await actor.update({ [`system.${upper}.value`]: after });
+      return {
+        success: true,
+        actor: { id: actor.id, name: actor.name },
+        pool: upper,
+        before,
+        after,
+        max,
+        notes: poolThresholdNotes(upper as 'HP' | 'FP', before, after, max),
+      };
+    }
+
+    const trackers = system.additionalresources?.tracker ?? {};
+    const needle = poolName.toLowerCase();
+    const key = Object.keys(trackers).find(
+      k =>
+        trackers[k]?.name?.toLowerCase() === needle || trackers[k]?.alias?.toLowerCase() === needle
+    );
+    if (!key) {
+      const names = Object.values(trackers)
+        .map((t: any) => t?.name)
+        .filter(Boolean);
+      return {
+        success: false,
+        error: `No pool "${poolName}" on ${actor.name}. Pools: HP, FP${names.length ? `, ${names.join(', ')}` : ''}`,
+      };
+    }
+
+    const tracker = trackers[key];
+    const before = Number(tracker.value);
+    const max = data.max ?? Number(tracker.max);
+    const after = data.set ?? before + (data.change ?? 0);
+    const refusal = checkTrackerValue(tracker.name, { ...tracker, value: before, max }, after);
+    if (refusal) return { success: false, error: refusal };
+
+    const path = `system.additionalresources.tracker.${key}`;
+    const update: Record<string, number> = { [`${path}.value`]: after };
+    if (data.max !== undefined) update[`${path}.max`] = data.max;
+    await actor.update(update);
+
+    return {
+      success: true,
+      actor: { id: actor.id, name: actor.name },
+      pool: tracker.name,
+      alias: tracker.alias || undefined,
+      before,
+      after,
+      max,
+      min: Number(tracker.min ?? 0),
+    };
+  }
+
   /**
    * Find actor by name or ID
    */
@@ -8927,13 +9294,15 @@ export class FoundryDataAccess {
 
     try {
       const conditions = this.getStatusEffectList();
+      const localizeName = (name: string) => (game as any).i18n?.localize?.(name) ?? name;
 
       return {
         success: true,
         gameSystem: game.system?.id,
         conditions: conditions.map((condition: any) => ({
           id: condition.id,
-          name: condition.name || condition.label || condition.id,
+          // Some systems (GURPS) store i18n keys such as "GURPS.status.Prone" here.
+          name: localizeName(condition.name || condition.label || condition.id),
           icon: condition.icon || condition.img,
           description: condition.description || '',
         })),

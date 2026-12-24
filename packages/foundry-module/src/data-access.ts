@@ -9255,7 +9255,7 @@ export class FoundryDataAccess {
         tokenId: token.id,
         tokenName: token.name,
         conditionId: data.conditionId,
-        conditionName: condition.name || condition.label || condition.id,
+        conditionName: this.localizedConditionName(condition),
         isActive: data.active,
         active: data.active,
         message: data.active
@@ -9286,6 +9286,12 @@ export class FoundryDataAccess {
     return Array.isArray(effects) ? [...effects] : Object.values(effects);
   }
 
+  /** Some systems (GURPS) store i18n keys such as "GURPS.status.Prone" as condition names. */
+  private localizedConditionName(condition: any): string {
+    const name = condition.name || condition.label || condition.id;
+    return (game as any).i18n?.localize?.(name) ?? name;
+  }
+
   /**
    * Get all available conditions for the current game system
    */
@@ -9294,15 +9300,13 @@ export class FoundryDataAccess {
 
     try {
       const conditions = this.getStatusEffectList();
-      const localizeName = (name: string) => (game as any).i18n?.localize?.(name) ?? name;
 
       return {
         success: true,
         gameSystem: game.system?.id,
         conditions: conditions.map((condition: any) => ({
           id: condition.id,
-          // Some systems (GURPS) store i18n keys such as "GURPS.status.Prone" here.
-          name: localizeName(condition.name || condition.label || condition.id),
+          name: this.localizedConditionName(condition),
           icon: condition.icon || condition.img,
           description: condition.description || '',
         })),

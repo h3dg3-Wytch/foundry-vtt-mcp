@@ -59,17 +59,29 @@ the methods in `data-access.ts`, `handleGurpsPlayAction` in `queries.ts`, and
 - Trackers: found by name or alias; spending below `min` is refused; above `max` only when the
   tracker has `isMaximumEnforced`. `max` can be set (for mote pools, whose templates start at 0).
 
-## Live check (to do in a new session)
+## Live check (2026-12-24)
 
-The server tools load only at session start. After `npm run build` and a Foundry refresh:
+Run against `exalted-x-gurps` (Foundry 14.369, GURPS 0.18.23) through the MCP tools, GM client only.
+Test values were restored afterwards; the chat cards remain in the log.
 
-1. 56 foundry-mcp tools listed, including the four `gurps-*` play actions.
-2. `gurps-roll` Test Subject `S:Broadsword` → chat card as from the sheet, no dialog; result has
-   target 12, roll, margin. Also `Dodge`, `HT-2` with `modifier: -2`, `D:Broadsword` (damage
-   roll: `rolls` totals only), and `private: true`.
-3. `gurps-request-roll` `Per`, public → a clickable link in chat.
-4. `gurps-apply-damage` 10 cut to Test Bandit (token `Xh5Pmq5RruCBqBGl`) torso → compare
-   with dragging the same damage onto the token by hand (Leather Armor, DR 2 on the torso:
-   8 penetrating × 1.5 = 12 injury).
-5. `gurps-adjust-pools` Test Subject `PM` `set: 5, max: 13`, then `change: -6` → refused.
-6. `toggle-token-condition` prone then kneel on a token → only kneel remains.
+| Check                                     | Result                                                                |
+| ----------------------------------------- | --------------------------------------------------------------------- |
+| 56 tools listed                           | Pass                                                                  |
+| `S:Broadsword`, `Dodge`                   | Pass: targets 12 and 10, returned without waiting for a dialog click  |
+| `HT-2` with `modifier: -2`                | Pass: final target 8; the next roll had no leftover modifier          |
+| `D:Broadsword`                            | Pass: 1d+3, `rolls` totals only                                       |
+| `Per` with `private: true`                | Pass: rolled, reported as private                                     |
+| `gurps-request-roll` `Per`, public        | Message posted; the link was not clicked                              |
+| 10 cut to one Test Bandit token's torso   | Pass: DR 2, 8 penetrating x 1.5 = 12, HP 10 to -2; other token unhurt |
+| `PM` `set: 5, max: 13`, then `change: -6` | Pass: set, then refused (below minimum 0)                             |
+| HP `change: -1`, then `+1`                | Pass                                                                  |
+| Prone, then kneel                         | Pass: only Kneeling remains                                           |
+| `get-available-conditions`                | Pass: readable names                                                  |
+
+Not checked: how the chat cards look, a player's view of private rolls and requests (no player
+users exist in this world), and a side-by-side with the system's own Apply Damage dialog.
+
+- Fixed: `toggle-token-condition` returned the i18n key (`GURPS.status.Prone`) as `conditionName`.
+- Reeling and Tired are only set automatically when the world setting `gurps.automatic-onethird`
+  is on (default off). With it off, the "reeling, half Move and Dodge" note is a reminder: Move and
+  Dodge stay unchanged until the GM, or `toggle-token-condition` with `reeling`, sets the condition.

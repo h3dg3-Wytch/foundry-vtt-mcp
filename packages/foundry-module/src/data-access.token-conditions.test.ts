@@ -62,6 +62,23 @@ describe('condition tools', () => {
     vi.restoreAllMocks();
   });
 
+  it('localizes condition names stored as i18n keys (GURPS)', async () => {
+    stubWorld('gurps', [{ id: 'prone', name: 'GURPS.status.Prone', img: 'p.webp' }], makeActor());
+    (game as any).i18n = {
+      localize: (key: string) => (key === 'GURPS.status.Prone' ? 'Lying Down' : key),
+    };
+
+    const listed = await access().getAvailableConditions();
+    const toggled = await access().toggleTokenCondition({
+      tokenId: 'tok1',
+      conditionId: 'prone',
+      active: true,
+    });
+
+    expect(listed.conditions[0].name).toBe('Lying Down');
+    expect(toggled.conditionName).toBe('Lying Down');
+  });
+
   describe('PF2e', () => {
     it('lists conditions from its object-shaped CONFIG.statusEffects', async () => {
       stubWorld('pf2e', pf2eStatuses, makeActor());

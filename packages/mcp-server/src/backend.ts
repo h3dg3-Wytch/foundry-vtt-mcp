@@ -38,6 +38,7 @@ import { WFRP4eUpdateActorTools } from './tools/wfrp4e/update-actor.js';
 import { WFRP4eAddItemsTools } from './tools/wfrp4e/add-items.js';
 import { GurpsCharacterTools } from './tools/gurps/get-character.js';
 import { GurpsPlayActionTools } from './tools/gurps/play-actions.js';
+import { MythicTools } from './tools/mythic.js';
 import { MapImportTools } from './tools/map-import.js';
 import { GurpsEditTools } from './tools/gurps/edit-actor.js';
 
@@ -1202,6 +1203,7 @@ async function startBackend(): Promise<void> {
 
   const sceneTools = new SceneTools({ foundryClient, logger });
   const mapImportTools = new MapImportTools({ foundryClient, logger });
+  const mythicTools = new MythicTools({ foundryClient, logger });
   const playlistTools = new PlaylistTools({ foundryClient, logger });
 
   const actorCreationTools = new ActorCreationTools({ foundryClient, logger });
@@ -1440,6 +1442,8 @@ async function startBackend(): Promise<void> {
     ...sceneTools.getToolDefinitions(),
 
     ...mapImportTools.getToolDefinitions(),
+
+    ...mythicTools.getToolDefinitions(),
 
     ...actorCreationTools.getToolDefinitions(),
     ...actorManagementTools.getToolDefinitions(),
@@ -1843,6 +1847,21 @@ async function startBackend(): Promise<void> {
 
                 case 'list-scenes':
                   result = await mapGenerationTools.listScenes(args);
+
+                  break;
+
+                case 'mythic-fate-question':
+                  result = await mythicTools.handleFateQuestion(args);
+
+                  break;
+
+                case 'mythic-roll':
+                  result = await mythicTools.handleRoll(args);
+
+                  break;
+
+                case 'mythic-chaos':
+                  result = await mythicTools.handleChaos(args);
 
                   break;
 

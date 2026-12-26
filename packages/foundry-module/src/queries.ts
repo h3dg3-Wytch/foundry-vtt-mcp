@@ -1,4 +1,5 @@
 import { importMap, type MapImportRequest } from './map-import.js';
+import { askFateQuestion, mythicChaos, rollMythic } from './mythic.js';
 import { permissionManager } from './permissions.js';
 import { MODULE_ID } from './constants.js';
 import { FoundryDataAccess } from './data-access.js';
@@ -150,6 +151,14 @@ export class QueryHandlers {
     CONFIG.queries[`${modulePrefix}.generate-map`] = this.handleGenerateMap.bind(this);
     CONFIG.queries[`${modulePrefix}.check-map-status`] = this.handleCheckMapStatus.bind(this);
     CONFIG.queries[`${modulePrefix}.cancel-map-job`] = this.handleCancelMapJob.bind(this);
+    // Mythic GM Emulator, through the Mythic GME Tools module
+    CONFIG.queries[`${modulePrefix}.mythicFateQuestion`] = (data: any) =>
+      this.handleMythic(() => askFateQuestion(data));
+    CONFIG.queries[`${modulePrefix}.mythicRoll`] = (data: any) =>
+      this.handleMythic(() => rollMythic(data));
+    CONFIG.queries[`${modulePrefix}.mythicChaos`] = (data: any) =>
+      this.handleMythic(() => mythicChaos(data), !data?.change);
+
     CONFIG.queries[`${modulePrefix}.import-map`] = this.handleImportMap.bind(this);
     CONFIG.queries[`${modulePrefix}.upload-generated-map`] =
       this.handleUploadGeneratedMap.bind(this);
@@ -1615,6 +1624,22 @@ export class QueryHandlers {
         error: error.message || 'Failed to upload generated map',
         success: false,
       };
+    }
+  }
+
+  /** Run a Mythic oracle request. GM-only; anything that posts to chat needs write access. */
+  private async handleMythic(run: () => Promise<any>, readOnly = false): Promise<any> {
+    const gmCheck = this.validateGMAccess();
+    if (!gmCheck.allowed) return { error: 'Access denied', success: false };
+    try {
+      this.dataAccess.validateFoundryState();
+      if (!readOnly) {
+        const permission = permissionManager.checkWritePermission('createChatMessage');
+        if (!permission.allowed) return { success: false, error: permission.reason };
+      }
+      return await run();
+    } catch (error) {
+      return { success: false, error: error instanceof Error ? error.message : 'Unknown error' };
     }
   }
 

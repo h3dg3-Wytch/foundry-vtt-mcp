@@ -434,6 +434,7 @@ export class ModuleSettings {
       namespace: '/foundry-mcp', // Fixed namespace - no user configuration needed
       reconnectAttempts: DEFAULT_CONFIG.RECONNECT_ATTEMPTS, // Use sensible default
       reconnectDelay: DEFAULT_CONFIG.RECONNECT_DELAY, // Use sensible default
+      autoReconnect: this.getSetting('autoReconnectEnabled') !== false,
       connectionTimeout: DEFAULT_CONFIG.CONNECTION_TIMEOUT, // Use sensible default
       debugLogging: false, // Always false - use browser console for debugging
       connectionType: connectionType as 'auto' | 'webrtc' | 'websocket',

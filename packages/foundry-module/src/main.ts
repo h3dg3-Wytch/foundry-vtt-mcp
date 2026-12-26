@@ -186,32 +186,16 @@ class FoundryMCPBridge {
       }
 
       // Create and connect socket bridge
-      this.socketBridge = new SocketBridge(config);
+      // Stop the previous bridge first, or it would keep retrying alongside the new one
+      this.socketBridge?.disconnect();
+      this.socketBridge = new SocketBridge(config, () => {
+        this.handleConnected().catch(error => {
+          console.warn(`[${MODULE_ID}] Reconnected, but could not record it:`, error);
+        });
+      });
       await this.socketBridge.connect();
 
-      // Log connection details for debugging
-      const connectionInfo = this.socketBridge.getConnectionInfo();
-      console.log(
-        `[${MODULE_ID}] Bridge started successfully - Type: ${connectionInfo.type}, State: ${connectionInfo.state}`
-      );
-
-      await this.settings.setSetting('lastConnectionState', 'connected');
-      await this.settings.setSetting('lastActivity', new Date().toISOString());
-      this.updateLastActivity();
-
-      // Update settings display with connection status
-      this.settings.updateConnectionStatusDisplay(true, 17); // 17 MCP tools
-
-      // Start heartbeat monitoring if enabled
-      this.startHeartbeat();
-
-      // Show connection notification based on user preference
-      if (this.settings.getSetting('enableNotifications')) {
-        ui.notifications.info('🔗 MCP Bridge connected successfully');
-      }
-      console.log(
-        `[${MODULE_ID}] GM connection established - Bridge active for user: ${game.user?.name}`
-      );
+      await this.handleConnected();
     } catch (error) {
       // Log as warning instead of error for initial connection failures
       console.warn(`[${MODULE_ID}] Failed to start bridge:`, error);
@@ -250,6 +234,37 @@ class FoundryMCPBridge {
     } finally {
       this.isConnecting = false;
     }
+  }
+
+  /**
+   * Record a new connection, whether from start() or from the bridge's own retry
+   */
+  private async handleConnected(): Promise<void> {
+    if (!this.socketBridge) return;
+
+    // Log connection details for debugging
+    const connectionInfo = this.socketBridge.getConnectionInfo();
+    console.log(
+      `[${MODULE_ID}] Bridge started successfully - Type: ${connectionInfo.type}, State: ${connectionInfo.state}`
+    );
+
+    await this.settings.setSetting('lastConnectionState', 'connected');
+    await this.settings.setSetting('lastActivity', new Date().toISOString());
+    this.updateLastActivity();
+
+    // Update settings display with connection status
+    this.settings.updateConnectionStatusDisplay(true, 17); // 17 MCP tools
+
+    // Start heartbeat monitoring if enabled
+    this.startHeartbeat();
+
+    // Show connection notification based on user preference
+    if (this.settings.getSetting('enableNotifications')) {
+      ui.notifications.info('🔗 MCP Bridge connected successfully');
+    }
+    console.log(
+      `[${MODULE_ID}] GM connection established - Bridge active for user: ${game.user?.name}`
+    );
   }
 
   /**
@@ -357,8 +372,11 @@ class FoundryMCPBridge {
         if (this.lastActivity && new Date().getTime() - this.lastActivity.getTime() > 60000) {
           console.warn(`[${MODULE_ID}] Heartbeat: Connection lost`);
 
-          // Attempt auto-reconnection if enabled (with backoff)
-          if (this.settings.getSetting('autoReconnectEnabled')) {
+          // The bridge retries on its own; step in only if it has stopped doing so
+          if (
+            this.settings.getSetting('autoReconnectEnabled') &&
+            !this.socketBridge?.isRetrying()
+          ) {
             console.log(`[${MODULE_ID}] Attempting auto-reconnection...`);
             await this.restart();
           }
@@ -370,20 +388,8 @@ class FoundryMCPBridge {
       // The socket bridge already handles connection state monitoring
       this.updateLastActivity();
     } catch (error) {
-      // Only attempt reconnect once per failure cycle
-      if (this.settings.getSetting('autoReconnectEnabled')) {
-        console.log(`[${MODULE_ID}] Heartbeat failure - attempting single reconnection...`);
-        try {
-          await this.restart();
-        } catch (reconnectError) {
-          console.error(`[${MODULE_ID}] Auto-reconnection failed:`, reconnectError);
-          // Disable further attempts until manual intervention
-          await this.settings.setSetting('autoReconnectEnabled', false);
-          if (this.settings.getSetting('enableNotifications')) {
-            ui.notifications.warn('⚠️ Lost connection to AI model - Auto-reconnect disabled');
-          }
-        }
-      }
+      // The bridge that restart() created keeps retrying
+      console.warn(`[${MODULE_ID}] Auto-reconnection failed:`, error);
     }
   }
 

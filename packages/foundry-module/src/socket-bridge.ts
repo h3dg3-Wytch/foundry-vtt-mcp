@@ -8,6 +8,8 @@ export interface BridgeConfig {
   namespace: string;
   reconnectAttempts: number;
   reconnectDelay: number;
+  /** Keep retrying for as long as the page is open, instead of stopping at reconnectAttempts. */
+  autoReconnect?: boolean;
   connectionTimeout: number;
   debugLogging: boolean;
   connectionType?: 'auto' | 'webrtc' | 'websocket'; // Connection type: auto (HTTPS→WebRTC, HTTP→WebSocket), webrtc, websocket
@@ -25,7 +27,14 @@ export class SocketBridge {
   private reconnectTimer: any = null;
   private activeConnectionType: 'websocket' | 'webrtc' | null = null;
 
-  constructor(private config: BridgeConfig) {
+  /** Set by disconnect(), so a bridge that was stopped or replaced never reconnects itself. */
+  private stopped = false;
+
+  constructor(
+    private config: BridgeConfig,
+    /** Called when a retry, rather than the caller's own connect(), gets through. */
+    private onReconnected?: () => void
+  ) {
     this.maxReconnectAttempts = config.reconnectAttempts;
   }
 
@@ -37,6 +46,7 @@ export class SocketBridge {
       return;
     }
 
+    this.stopped = false;
     this.connectionState = CONNECTION_STATES.CONNECTING;
     this.log('Connecting to MCP server...');
 
@@ -121,11 +131,13 @@ export class SocketBridge {
       const connectTimeout = setTimeout(() => {
         this.log('Connection timeout');
         this.connectionState = CONNECTION_STATES.DISCONNECTED;
+        this.ws?.close(); // its close event schedules the retry
         reject(new Error('Connection timeout'));
       }, this.config.connectionTimeout * 1000);
 
       try {
-        this.ws = new WebSocket(wsUrl);
+        const ws = new WebSocket(wsUrl);
+        this.ws = ws;
 
         this.ws.onopen = () => {
           clearTimeout(connectTimeout);
@@ -145,19 +157,18 @@ export class SocketBridge {
             : `Connection error after ${this.reconnectAttempts} attempts: ${error}`;
           this.log(errorMsg);
           this.connectionState = CONNECTION_STATES.DISCONNECTED;
-          this.scheduleReconnect();
+          // A close event always follows an error, and that is where the retry is scheduled.
           reject(new Error('WebSocket connection failed'));
         };
 
         this.ws.onclose = event => {
+          clearTimeout(connectTimeout);
+          // Ignore a socket that disconnect() closed or a newer one replaced.
+          if (this.stopped || this.ws !== ws) return;
           this.log(`Disconnected: ${event.reason || 'Connection closed'}`);
           this.connectionState = CONNECTION_STATES.DISCONNECTED;
-
-          if (event.wasClean) {
-            // Clean disconnect, don't reconnect
-            return;
-          }
-
+          reject(new Error('WebSocket closed'));
+          // The server also closes cleanly when the AI app quits, so retry either way.
           this.scheduleReconnect();
         };
       } catch (error) {
@@ -170,6 +181,7 @@ export class SocketBridge {
   }
 
   disconnect(): void {
+    this.stopped = true;
     if (this.reconnectTimer) {
       clearTimeout(this.reconnectTimer);
       this.reconnectTimer = null;
@@ -377,10 +389,7 @@ export class SocketBridge {
             `[foundry-mcp-bridge] Scene background did not persist on create (got "${scene.background?.src}"), repairing via update()...`
           );
           await scene.update({ background: { src: expectedBackgroundSrc } });
-          console.log(
-            `[foundry-mcp-bridge] Scene background after repair:`,
-            scene.background?.src
-          );
+          console.log(`[foundry-mcp-bridge] Scene background after repair:`, scene.background?.src);
         }
       }
 
@@ -503,7 +512,8 @@ export class SocketBridge {
   }
 
   private scheduleReconnect(): void {
-    if (this.reconnectAttempts >= this.maxReconnectAttempts) {
+    if (this.stopped) return;
+    if (!this.config.autoReconnect && this.reconnectAttempts >= this.maxReconnectAttempts) {
       this.log(`Max reconnection attempts reached (${this.maxReconnectAttempts})`);
       return;
     }
@@ -519,11 +529,13 @@ export class SocketBridge {
     this.connectionState = CONNECTION_STATES.RECONNECTING;
 
     this.reconnectTimer = setTimeout(async () => {
+      this.reconnectTimer = null;
       try {
         await this.connect();
-      } catch (error) {
-        // Connection failed, scheduleReconnect will be called again from connect()
+      } catch {
+        return; // connect() has scheduled the next attempt
       }
+      this.onReconnected?.();
     }, delay);
   }
 
@@ -558,6 +570,11 @@ export class SocketBridge {
 
   isConnected(): boolean {
     return this.connectionState === CONNECTION_STATES.CONNECTED;
+  }
+
+  /** Whether another attempt is under way or scheduled. */
+  isRetrying(): boolean {
+    return this.reconnectTimer !== null || this.connectionState === CONNECTION_STATES.CONNECTING;
   }
 
   getConnectionState(): string {
